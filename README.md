@@ -1,17 +1,12 @@
 # FOGBSL Shader
 
 <p align="center">
-  <strong>让雾有层次，让矿石在黑暗里自己亮起来。</strong>
-</p>
-
-<p align="center">
   <a href="https://github.com/ra1nyxin/Fogbsl-Shader"><img src="https://img.shields.io/badge/FOGBSL-1.1-6f42c1?style=flat-square" alt="FOGBSL 1.1"></a>
   <a href="https://www.minecraft.net/"><img src="https://img.shields.io/badge/Minecraft-26.2-62B47A?style=flat-square" alt="Minecraft 26.2"></a>
   <a href="https://irisshaders.dev/"><img src="https://img.shields.io/badge/Shader%20loader-Iris-4c9aff?style=flat-square" alt="Iris"></a>
-  <a href="https://github.com/ra1nyxin/Fogbsl-Shader/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License"></a>
 </p>
 
-FOGBSL 是一个面向 Minecraft 的光影包。它保留了明亮、干净的画面基调，把重点放在体积雾、体积光束、彩色方块光和矿石发光上。矿洞里不再只有一块突然变亮的纹理：矿石会带着自己的颜色发光，光线会沿着周围空间传播，把附近的石头、洞壁和地面一起染上颜色。
+FOGBSL 是一个面向 Minecraft 的光影包，重点放在体积雾、体积光束、天空、水面和镜头效果上。它保留了明亮、干净的画面基调，也加入了彩色光照和基础的矿石发光。
 
 当前版本是 **FOGBSL 1.1**。配置页面的画质预设只保留了“高”，其余效果仍然可以在各个设置页面里单独调整。
 
@@ -33,28 +28,6 @@ FOGBSL 是一个面向 Minecraft 的光影包。它保留了明亮、干净的�
 - 太阳和月亮可以穿过雾产生体积光束，天气和时间会影响光束的强弱与范围。
 - 下界、末地和主世界分别使用独立的雾密度设置。
 - 水下雾、远处原版雾和云雾都可以单独配置。
-
-### 彩色方块光
-
-彩色方块光使用体素空间保存光照，并在周围方块上进行传播。打开后，火把、灯笼、熔岩以及矿石发出的光会保留颜色，墙面和地面会跟着光源产生对应的色偏。
-
-矿石光源默认启用，当前包含这些矿物：
-
-| 矿物 | 光色倾向 |
-| --- | --- |
-| 煤矿 | 冷白色 |
-| 铁矿 | 暖白色 |
-| 铜矿 | 铜橙色 |
-| 金矿 | 金黄色 |
-| 红石矿 | 红色 |
-| 绿宝石矿 | 绿色 |
-| 青金石矿 | 深蓝色 |
-| 钻石矿 | 青蓝色 |
-| 下界金矿 | 金黄色 |
-| 下界石英矿 | 暖白色 |
-| 远古残骸 | 棕红色 |
-
-这些光源不只影响矿石表面，也会照亮附近的其他方块。光照范围、彩色方块光和屏幕空间补光都可以在设置中继续调整。
 
 ### 材质、天空和水面
 
@@ -87,28 +60,6 @@ FOGBSL 是一个面向 Minecraft 的光影包。它保留了明亮、干净的�
 
 ## 设置建议
 
-### 想看清矿洞里的矿石
-
-进入：
-
-```text
-光影设置 → 光照 → 彩色方块光
-光影设置 → 材质 → 自发光 → 矿石发光
-```
-
-保持“彩色方块光”和“矿石发光”开启。实时阴影也需要开启，因为体素光照使用阴影阶段来更新附近的光照数据。
-
-### 想要更明显的矿石光
-
-可以提高以下项目：
-
-- `彩色方块光 → 距离`
-- `彩色方块光 → 方块光雾强度`
-- `材质 → 自发光 → 自发光强度`
-- `环境 → 雾 → 主世界雾密度`
-
-矿石光本身的颜色由矿物类型决定。提高雾密度会让光晕更容易看见，但也会让远景更快变淡。
-
 ### 想提高帧率
 
 优先尝试降低阴影贴图分辨率和阴影距离；如果仍然不够，再降低彩色方块光距离，或者关闭屏幕空间彩色方块光。矿石发光依赖体素光照，开启后会比普通自发光多占用一些显存和计算时间。
@@ -132,18 +83,16 @@ Fogbsl-Shader/
 ├─ lang/                 # 英文和简体中文设置文本
 ├─ lib/
 │  ├─ atmospherics/      # 天空、云、雾和体积光束
-│  ├─ lighting/          # 阴影、方块光和矿石光传播
+│  ├─ lighting/          # 阴影和方块光
 │  ├─ surface/           # 材质、自发光和表面效果
 │  └─ util/              # 坐标、体素地图和通用函数
 ├─ program/              # 各渲染阶段的 GLSL 程序
 ├─ world-1/              # 下界渲染程序
 ├─ world0/               # 主世界渲染程序
 ├─ world1/               # 末地渲染程序
-├─ block.properties      # 方块分类和矿石光色映射
+├─ block.properties      # 方块分类和光照映射
 └─ shaders.properties    # 设置页面和渲染阶段开关
 ```
-
-矿石光源的分类在 `block.properties` 中维护，体素光传播位于 `program/shadowcomp.glsl`，实际场景采样和照明合成位于 `lib/lighting/coloredBlocklight.glsl` 与 `lib/lighting/forwardLighting.glsl`。如果要增加新的矿物，通常需要同时补充方块映射、光色索引和地形材质判断。
 
 ## 反馈与贡献
 
@@ -155,9 +104,3 @@ Fogbsl-Shader/
 - 游戏日志或能稳定复现问题的场景
 
 如果是颜色、雾密度或光照范围的问题，最好附上截图，并说明当时是在主世界、下界还是末地。这样比只写“效果不对”更容易定位到具体的渲染阶段。
-
-## 许可证
-
-本项目使用 [MIT License](LICENSE)。
-
-版权所有 © 2026 [ra1nyxin](https://github.com/ra1nyxin)。
