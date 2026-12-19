@@ -7,6 +7,18 @@ vec3 GetRandomEmissionHSV(vec3 pos, uint data) {
 
 vec3 GetEmission(uint data) {
 	vec3 emission = vec3(0.0);
+	#ifdef GLOWING_ORES
+	if (data == 76u) return vec3(0.70, 0.32, 0.12); // copper
+	if (data == 77u) return vec3(0.80, 0.62, 0.42); // iron
+	if (data == 78u) return vec3(1.00, 0.65, 0.08); // gold
+	if (data == 79u) return vec3(1.00, 0.04, 0.02); // redstone
+	if (data == 80u) return vec3(0.03, 1.00, 0.25); // emerald
+	if (data == 81u) return vec3(0.03, 0.18, 1.00); // lapis
+	if (data == 82u) return vec3(0.08, 0.90, 1.00); // diamond
+	if (data == 83u) return vec3(0.75, 0.80, 1.00); // coal
+	if (data == 84u) return vec3(1.00, 0.85, 0.65); // quartz
+	if (data == 85u) return vec3(0.65, 0.28, 0.12); // ancient debris
+	#endif
 	if (data >= 1 && data <= 50) {
 		uint colorIndex = data - 1;
 		emission = lightColorsRGB[colorIndex];

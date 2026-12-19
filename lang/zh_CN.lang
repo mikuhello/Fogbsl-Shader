@@ -1,12 +1,8 @@
 #shaders/lang/zh_cn.lang
 
 #Profiles
-profile.MINIMUM=最低
-profile.LOW=低
-profile.MEDIUM=中
 profile.HIGH=高
-profile.ULTRA=极高
-profile.comment=最低：无阴影和额外效果。低：低质量阴影，无额外效果。中：中低质量阴影和环境光遮蔽。高：中等质量阴影、环境光遮蔽、体积光束和 TAA。极高：高质量阴影、环境光遮蔽、体积光束和 TAA。
+profile.comment=高：中等质量阴影、环境光遮蔽、体积光束和 TAA。
 
 #Screens
 screen.LIGHTING=光照
@@ -85,7 +81,7 @@ screen.ANTIALIASING=抗锯齿
 screen.EXTRAS=其他
 
 #Settings
-option.ABOUT=FOGBSL1.0
+option.ABOUT=FOGBSL1.1
 option.ABOUT.comment=作者：Capt Tatsu。capttatsu.com
 value.ABOUT.0=作者：Capt Tatsu
 
@@ -388,8 +384,8 @@ option.EMISSIVE_HARDCODED.comment=确定如何计算发射量。
 value.EMISSIVE_HARDCODED.0=默认
 value.EMISSIVE_HARDCODED.1=遗产
 
-option.GLOWING_ORES=提高矿石可见度
-option.GLOWING_ORES.comment=当受到阻挡光影响时，为矿石添加微妙的发射。
+option.GLOWING_ORES=矿石发光
+option.GLOWING_ORES.comment=矿石在黑暗中发光；启用彩色方块光后，还会照亮周围。
 
 option.EMISSIVE_INTENSITY=发射强度
 option.EMISSIVE_INTENSITY.comment=调整发射物的峰值亮度。

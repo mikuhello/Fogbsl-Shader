@@ -1,12 +1,8 @@
 #shaders/lang/en_us.lang
 
 #Profiles
-profile.MINIMUM=Minimum
-profile.LOW=Low
-profile.MEDIUM=Medium
 profile.HIGH=High
-profile.ULTRA=Ultra
-profile.comment=Minimum: no shadows, no extra effects. Low : low shadows, no extra effects. Medium : low-medium shadows, and ambient occlusion. High : medium shadows, AO light shafts, and TAA. Ultra : high shadows, AO, light shafts, and TAA.
+profile.comment=High: medium shadows, ambient occlusion, light shafts, and TAA.
 
 #Screens
 screen.LIGHTING=Lighting
@@ -85,7 +81,7 @@ screen.ANTIALIASING=Anti-aliasing
 screen.EXTRAS=Extras
 
 #Settings
-option.ABOUT=FOGBSL1.0
+option.ABOUT=FOGBSL1.1
 option.ABOUT.comment=by Capt Tatsu. capttatsu.com
 value.ABOUT.0=by Capt Tatsu
 
@@ -389,7 +385,7 @@ value.EMISSIVE_HARDCODED.0=Default
 value.EMISSIVE_HARDCODED.1=Legacy
 
 option.GLOWING_ORES=Enhance Ore Visibility
-option.GLOWING_ORES.comment=Adds subtle emission to ores when affected by blocklight.
+option.GLOWING_ORES.comment=Ores glow in darkness and emit colored light when multi-colored blocklight is enabled.
 
 option.EMISSIVE_INTENSITY=Emissive Intensity
 option.EMISSIVE_INTENSITY.comment=Adjusts peak brightness of emissives.

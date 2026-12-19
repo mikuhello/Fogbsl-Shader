@@ -46,7 +46,7 @@ Please don't edit anything from Undefine section and onwards.
   #define SHADOW_SKY_FALLOFF 0.7333 //[0.6 0.6667 0.7333 0.8 0.8667]
 
   #define AO
-//#define MULTICOLORED_BLOCKLIGHT
+  #define MULTICOLORED_BLOCKLIGHT
   #define DESATURATION
   #define DESATURATION_FACTOR 1.5 //[2.0 1.5 1.0 0.5 0.0]
   #define DYNAMIC_HANDLIGHT 2 //[0 1 2]
@@ -100,7 +100,7 @@ Please don't edit anything from Undefine section and onwards.
   
   #define EMISSIVE 2 //[0 1 2]
   #define EMISSIVE_HARDCODED 0 //[0 1]
-//#define GLOWING_ORES
+  #define GLOWING_ORES
   #define EMISSIVE_INTENSITY 4.0 //[1.0 1.4 2.0 2.8 4.0 5.6 8.0 11.2 16.0]
   #define EMISSIVE_CURVE 1.00 //[1.00 1.25 1.50 1.75 2.00 2.25 2.50 2.75 3.00 3.25 3.50 3.75 4.00]
 

@@ -58,15 +58,15 @@ vec3 HSV2RGB(vec3 c) {
     return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
 }
 
-vec3 GetLightFromNeighbors(sampler3D lighttex, ivec3 pos) {
-	vec3 light = vec3(0.0);
+vec4 GetLightFromNeighbors(sampler3D lighttex, ivec3 pos) {
+	vec4 light = vec4(0.0);
 	
-	light += texelFetch(lighttex, pos + ivec3( 1,0,0), 0).rgb;
-	light += texelFetch(lighttex, pos + ivec3(-1,0,0), 0).rgb;
-	light += texelFetch(lighttex, pos + ivec3(0, 1,0), 0).rgb;
-	light += texelFetch(lighttex, pos + ivec3(0,-1,0), 0).rgb;
-	light += texelFetch(lighttex, pos + ivec3(0,0, 1), 0).rgb;
-	light += texelFetch(lighttex, pos + ivec3(0,0,-1), 0).rgb;
+	light += texelFetch(lighttex, pos + ivec3( 1,0,0), 0);
+	light += texelFetch(lighttex, pos + ivec3(-1,0,0), 0);
+	light += texelFetch(lighttex, pos + ivec3(0, 1,0), 0);
+	light += texelFetch(lighttex, pos + ivec3(0,-1,0), 0);
+	light += texelFetch(lighttex, pos + ivec3(0,0, 1), 0);
+	light += texelFetch(lighttex, pos + ivec3(0,0,-1), 0);
 	light /= 6.0 / 0.995;
 
 	return light;
@@ -84,6 +84,9 @@ void main() {
 	ivec3 pos = ivec3(gl_GlobalInvocationID);
 	uint voxelData = texelFetch(voxeltex, pos, 0).r;
 
+	#ifndef GLOWING_ORES
+	if (voxelData >= 76u && voxelData <= 85u) voxelData = 99u;
+	#endif
 	if (voxelData == 99) {
 		if (iFrameMod2 == 0) {
 			imageStore(lightimg0, pos, vec4(0));
@@ -95,10 +98,10 @@ void main() {
 
 	vec3 emission = GetEmission(voxelData);
 	vec3 tint = GetTint(voxelData);
-	vec3 light = vec3(0.0);
+	vec4 light = vec4(0.0);
 
 	#ifdef MCBL_RANDOM
-	if (emission != vec3(0.0)) {
+	if (emission != vec3(0.0) && voxelData <= 50u) {
 		vec3 randomPos = pos + floor(cameraPosition) - voxelMapSize / 2;
 		emission = GetRandomEmissionHSV(randomPos, voxelData);
 		emission = HSV2RGB(emission);
@@ -115,7 +118,7 @@ void main() {
 		}
 	}
 
-	vec4 color = vec4(emission + light * tint, 0.0);
+	vec4 color = vec4(emission + light.rgb * tint, voxelData >= 76u && voxelData <= 85u ? 1.0 : light.a);
 
 	if (iFrameMod2 == 0) {
 		imageStore(lightimg0, pos, color);

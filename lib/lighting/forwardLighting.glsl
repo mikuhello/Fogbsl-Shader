@@ -101,7 +101,7 @@ void GetLighting(inout vec3 albedo, out vec3 shadow, vec3 viewPos, vec3 worldPos
     #endif
     
     float newLightmap  = pow(lightmap.x, 10.0) * 1.6 + lightmap.x * 0.6;
-    vec3 blockLighting = blocklightCol * newLightmap * newLightmap;
+    vec3 blockLighting = blocklightCol * newLightmap * newLightmap + oreVoxelLighting;
 
     vec3 minLighting = minLightCol * (1.0 - skylightSqr);
 

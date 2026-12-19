@@ -194,6 +194,8 @@ void main() {
 		float candle    = float(mat > 4.98 && mat < 5.02);
 		float ore       = float(mat > 5.98 && mat < 6.02);
 		float netherOre = float(mat > 6.98 && mat < 7.02);
+		float coalOre = float(mat > 8.98 && mat < 9.02);
+		float ancientOre = float(mat > 9.98 && mat < 10.02);
 
 		float metalness       = 0.0;
 		float emission        = (emissive + candle + lava);
@@ -206,6 +208,9 @@ void main() {
 		
 		#ifdef GLOWING_ORES
 		float oreEmission = GetOreEmission(hsv, ore, netherOre);
+		// Coal flecks are dark; ancient debris has low-contrast brown markings.
+		oreEmission = max(oreEmission, coalOre * (1.0 - smoothstep(0.12, 0.30, hsv.z)));
+		oreEmission = max(oreEmission, ancientOre * smoothstep(0.30, 0.50, hsv.z));
 		#endif
 
 		vec3 screenPos = vec3(gl_FragCoord.xy / vec2(viewWidth, viewHeight), gl_FragCoord.z);
@@ -343,8 +348,8 @@ void main() {
 		#endif
 
 		#ifdef GLOWING_ORES
-		if (ore + netherOre > 0.5) {
-			oreEmission *= pow(lightmap.x, 4.0 / max(EMISSIVE_CURVE, 1.0)) * vanillaDiffuse;
+		if (ore + netherOre + coalOre + ancientOre > 0.5) {
+			oreEmission *= vanillaDiffuse;
 			emission += oreEmission;
 		}
 		#endif
@@ -574,6 +579,10 @@ void main() {
 		mat = 7.0;
 	if (blockID == 251)
 		mat = 8.0;
+	if (blockID == 161)
+		mat = 9.0;
+	if (blockID == 162)
+		mat = 10.0;
 
 	if (blockID == 151 || blockID == 155 || blockID == 156)
 		recolor = 1.0;

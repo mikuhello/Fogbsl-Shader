@@ -68,11 +68,17 @@ vec3 ApplyMultiColoredBlocklight(vec3 blocklightCol, vec3 screenPos, vec3 worldP
 		
 		int iFrameMod2 = int(frameCounter % 2);
 		
+		vec4 voxelLight;
 		if (iFrameMod2 == 0) {
-			mcblCol = texture3D(lighttex0, voxelMapPos).rgb;
+			voxelLight = texture3D(lighttex0, voxelMapPos);
 		} else {
-			mcblCol = texture3D(lighttex1, voxelMapPos).rgb;
+			voxelLight = texture3D(lighttex1, voxelMapPos);
 		}
+		mcblCol = voxelLight.rgb;
+		#ifdef GLOWING_ORES
+		// Alpha tracks light emitted by ores independently of the vanilla lightmap.
+		oreVoxelLighting = normalize(mcblCol + vec3(1e-6)) * voxelLight.a * voxelBounds * 2.0;
+		#endif
 
 		mcblCol = ApplyHandlightColor(mcblCol, worldPos);
 
