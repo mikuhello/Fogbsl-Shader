@@ -13,6 +13,10 @@ FOGBSL 是一个面向 Minecraft 的光影包，重点放在体积雾、体积�
 ## 画面预览
 
 <p align="center">
+  <img width="100%" height="100%" alt="部分矿石发光超平坦展示" src="https://github.com/user-attachments/assets/16dc6db3-2da8-4de6-80f9-7ffe704a5350" />
+</p>
+
+<p align="center">
   <img width="100%" height="100%" alt="矿石发光与彩色方块光" src="https://github.com/user-attachments/assets/676ae633-0192-488f-ae35-c234f8d3d0c1" />
 </p>
 

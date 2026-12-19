@@ -81,9 +81,9 @@ screen.ANTIALIASING=抗锯齿
 screen.EXTRAS=其他
 
 #Settings
-option.ABOUT=FOGBSL1.1
-option.ABOUT.comment=作者：Capt Tatsu。capttatsu.com
-value.ABOUT.0=作者：Capt Tatsu
+option.ABOUT=By Capt Tatsu & ra1nyxin
+option.ABOUT.comment=FOGBSL 1.1
+value.ABOUT.0=FOGBSL 1.1
 
 #Lighting
 option.SHADOW=实时阴影

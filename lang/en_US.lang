@@ -81,9 +81,9 @@ screen.ANTIALIASING=Anti-aliasing
 screen.EXTRAS=Extras
 
 #Settings
-option.ABOUT=FOGBSL1.1
-option.ABOUT.comment=by Capt Tatsu. capttatsu.com
-value.ABOUT.0=by Capt Tatsu
+option.ABOUT=By Capt Tatsu & ra1nyxin
+option.ABOUT.comment=FOGBSL 1.1
+value.ABOUT.0=FOGBSL 1.1
 
 #Lighting
 option.SHADOW=Realtime Shadows

@@ -58,7 +58,7 @@ Please don't edit anything from Undefine section and onwards.
 
   #define MCBL_FOG
   #define MCBL_FOG_STRENGTH 1.00 //[0.25 0.50 0.75 1.00 1.25 1.50 1.75 2.00 2.25 2.50 2.75 3.00 3.25 3.50 3.75 4.00]
-  #define MCBL_DISTANCE 256 //[128 192 256 384 512]
+  #define MCBL_DISTANCE 384 //[128 192 256 384 512]
 //#define MCBL_HALF_HEIGHT
 //#define MCBL_RANDOM
 //#define MCBL_SS
