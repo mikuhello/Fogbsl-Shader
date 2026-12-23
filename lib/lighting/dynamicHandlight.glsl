@@ -1,7 +1,7 @@
 #if defined SHADOW && defined SHADOW_ENTITY && defined MULTICOLORED_BLOCKLIGHT && DYNAMIC_HANDLIGHT == 2
 #define ACTIVE_PLAYER_LIGHTS
 #include "/lib/lighting/heldEmitters.glsl"
-const int remoteLightCapacity = 8;
+const int remoteLightCapacity = 32;
 
 vec3 RemoteLightGridPosition(uint entry) {
     return vec3(entry & 511u, (entry >> 18u) & 511u, (entry >> 9u) & 511u);
