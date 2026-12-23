@@ -197,6 +197,8 @@ uniform mat4 shadowModelView, shadowModelViewInverse;
 writeonly uniform uimage3D voxelimg;
 #endif
 
+#include "/lib/lighting/dynamicHandlight.glsl"
+
 //Attributes//
 attribute vec4 mc_Entity;
 attribute vec4 mc_midTexCoord;
@@ -240,6 +242,10 @@ void main() {
 	#endif
 	
 	vec4 position = shadowModelViewInverse * shadowProjectionInverse * ftransform();
+
+	#if defined ACTIVE_PLAYER_LIGHTS
+	RecordRemoteLight(position.xyz);
+	#endif
 
 	#ifdef WATER_CAUSTICS
 	worldPos = position.xyz + cameraPosition.xyz;

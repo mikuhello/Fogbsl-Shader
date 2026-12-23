@@ -584,7 +584,7 @@ void main() {
 	if (blockID == 162)
 		mat = 10.0;
 
-	if (blockID == 151 || blockID == 155 || blockID == 156)
+	if (blockID == 151 || blockID == 155 || blockID == 156 || blockID == 164)
 		recolor = 1.0;
 
 	if (blockID == 152)
