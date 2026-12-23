@@ -1,14 +1,22 @@
 # FOGBSL Shader
 
 <p align="center">
-  <a href="https://github.com/ra1nyxin/Fogbsl-Shader"><img src="https://img.shields.io/badge/FOGBSL-1.1-6f42c1?style=flat-square" alt="FOGBSL 1.1"></a>
+  <a href="https://github.com/ra1nyxin/Fogbsl-Shader"><img src="https://img.shields.io/badge/FOGBSL-1.2-6f42c1?style=flat-square" alt="FOGBSL 1.2"></a>
   <a href="https://www.minecraft.net/"><img src="https://img.shields.io/badge/Minecraft-26.2-62B47A?style=flat-square" alt="Minecraft 26.2"></a>
   <a href="https://irisshaders.dev/"><img src="https://img.shields.io/badge/Shader%20loader-Iris-4c9aff?style=flat-square" alt="Iris"></a>
 </p>
 
 FOGBSL 是一个面向 Minecraft 的光影包，重点放在体积雾、体积光束、天空、水面和镜头效果上。它保留了明亮、干净的画面基调，也加入了彩色光照和基础的矿石发光。
 
-当前版本是 **FOGBSL 1.1**。配置页面的画质预设只保留了“高”，其余效果仍然可以在各个设置页面里单独调整。
+当前版本是 **FOGBSL 1.2**。配置页面的画质预设只保留了“高”，其余效果仍然可以在各个设置页面里单独调整。
+
+## 多人动态光源
+
+联机探洞时，走在前面的队友举起火把，你也能看到脚下的路和两侧的洞壁被照亮。光照会跟着队友移动，换成灵魂灯笼，暖黄色的火光也会变成蓝光。
+
+除了火把和灯笼，手持萤石、海晶灯、末地烛等物品也能照亮周围。光的颜色和亮度会随物品变化。
+
+默认设置下即可看到这一效果。如果调整过光影设置，请将“动态手灯”设为“满”，并开启“实时阴影”“实体影子”和“彩色方块光”。
 
 ## 画面预览
 
@@ -47,9 +55,9 @@ FOGBSL 是一个面向 Minecraft 的光影包，重点放在体积雾、体积�
 ## 安装
 
 1. 安装支持光影包的加载器。推荐使用 [Iris Shaders](https://irisshaders.dev/)，并准备好与你的 Minecraft 版本匹配的 Fabric 环境。
-2. 从仓库下载 `FOGBSL1.1.zip`，或者使用项目构建出的压缩包。
+2. 从仓库下载 `FOGBSL1.2.zip`，或者使用项目构建出的压缩包。
 3. 把压缩包直接放进游戏实例的 `shaderpacks` 文件夹。不要先解压。
-4. 启动游戏，在“视频设置 → 光影包”里选择 **FOGBSL1.1**。
+4. 启动游戏，在“视频设置 → 光影包”里选择 **FOGBSL1.2**。
 5. 打开光影设置后，画质预设选择“高”。这是当前唯一保留的预设，其余项目可以继续手动修改。
 
 典型路径如下：
@@ -57,7 +65,7 @@ FOGBSL 是一个面向 Minecraft 的光影包，重点放在体积雾、体积�
 ```text
 .minecraft/
 └─ shaderpacks/
-   └─ FOGBSL1.1.zip
+   └─ FOGBSL1.2.zip
 ```
 
 如果你使用的是 PCL 或其他启动器，请把文件放进当前游戏实例对应的 `.minecraft` 目录，不要只放到启动器总目录。
@@ -79,24 +87,6 @@ FOGBSL 是一个面向 Minecraft 的光影包，重点放在体积雾、体积�
 | 语言 | 简体中文、English |
 
 光影包内部使用 GLSL 着色器和 Iris 的光影扩展。其他 Minecraft 版本或其他光影加载器可能可以启动，但没有在本项目中专项验证。遇到渲染异常时，先确认 Iris、显卡驱动和游戏版本都匹配，再检查是否同时启用了其他会改写光影管线的模组。
-
-## 项目结构
-
-```text
-Fogbsl-Shader/
-├─ lang/                 # 英文和简体中文设置文本
-├─ lib/
-│  ├─ atmospherics/      # 天空、云、雾和体积光束
-│  ├─ lighting/          # 阴影和方块光
-│  ├─ surface/           # 材质、自发光和表面效果
-│  └─ util/              # 坐标、体素地图和通用函数
-├─ program/              # 各渲染阶段的 GLSL 程序
-├─ world-1/              # 下界渲染程序
-├─ world0/               # 主世界渲染程序
-├─ world1/               # 末地渲染程序
-├─ block.properties      # 方块分类和光照映射
-└─ shaders.properties    # 设置页面和渲染阶段开关
-```
 
 ## 反馈与贡献
 

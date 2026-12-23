@@ -101,8 +101,14 @@ vec2 dcdy = dFdy(texCoord);
 
 vec3 lightVec = sunVec * ((timeAngle < 0.5325 || timeAngle > 0.9675) ? 1.0 : -1.0);
 
-int heldId = heldItemId / 100;
-int heldId2 = heldItemId2 / 100;
+int HandMaterial(int id) {
+    int category = id / 100;
+    if (category >= 7 && category <= 12) return 1;
+    return category == 5 || category == 6 ? category - 4 : category;
+}
+
+int heldId = HandMaterial(heldItemId);
+int heldId2 = HandMaterial(heldItemId2);
 
 //Common Functions//
 float GetLuminance(vec3 color) {

@@ -81,6 +81,9 @@ vec3 ApplyMultiColoredBlocklight(vec3 blocklightCol, vec3 screenPos, vec3 worldP
 		#endif
 
 		mcblCol = ApplyHandlightColor(mcblCol, worldPos);
+		#ifdef ACTIVE_PLAYER_LIGHTS
+		mcblCol += remoteLightColor;
+		#endif
 
 		mcblCol = normalize(mcblCol + vec3(1e-5));
 		mcblCol *= mcblCol;
