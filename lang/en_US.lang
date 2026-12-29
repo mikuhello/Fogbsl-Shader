@@ -1,8 +1,18 @@
 #shaders/lang/en_us.lang
 
 #Profiles
-profile.HIGH=High
-profile.comment=High: medium shadows, ambient occlusion, light shafts, and TAA.
+profile.DEFAULT=Default
+profile.comment=Default: medium shadows, ambient occlusion, light shafts, and TAA.
+
+option.REMOTE_LIGHT_LIMIT=Remote light limit
+option.SHADOW_TAPS=Shadow filter taps
+option.HALF_RES_SHAFTS=Half-resolution light shafts
+option.SHAFT_SAMPLES=Light shaft samples
+
+option.SKY_CLOUD_STEPS=Skybox cloud steps
+value.SKY_CLOUD_STEPS.0=Auto
+option.DISABLE_BLOOM=Disable bloom
+option.BLOOM_KERNEL=Bloom kernel
 
 #Screens
 screen.LIGHTING=Lighting
@@ -82,8 +92,8 @@ screen.EXTRAS=Extras
 
 #Settings
 option.ABOUT=By Capt Tatsu & ra1nyxin
-option.ABOUT.comment=FOGBSL 1.2
-value.ABOUT.0=1.2
+option.ABOUT.comment=FOGBSL 1.3.0
+value.ABOUT.0=1.3.0
 
 #Lighting
 option.SHADOW=Realtime Shadows

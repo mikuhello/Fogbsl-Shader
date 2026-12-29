@@ -8,6 +8,7 @@ https://capttatsu.com
 
 //Fragment Shader///////////////////////////////////////////////////////////////////////////////////
 #ifdef FSH
+#include "/lib/atmospherics/shaftLayout.glsl"
 
 //Varyings//
 varying vec2 texCoord;
@@ -28,6 +29,10 @@ uniform ivec2 eyeBrightnessSmooth;
 
 uniform sampler2D colortex0;
 uniform sampler2D colortex1;
+#ifdef PACKED_SHAFTS
+uniform sampler2D depthtex0, depthtex1;
+#include "/lib/atmospherics/shaftResolve.glsl"
+#endif
 
 //Common Variables//
 float eBS = eyeBrightnessSmooth.y / 240.0;
@@ -44,11 +49,15 @@ vec2 vlOffsets[4] = vec2[4](
 void main() {
     vec4 color = texture2D(colortex0, texCoord.xy);
 	
+	#ifdef PACKED_SHAFTS
+	vec3 vl = ResolveShafts(texCoord, vec2(viewWidth, viewHeight));
+	#else
 	vec3 vl = texture2D(colortex1, texCoord.xy + vlOffsets[0] / vec2(viewWidth, viewHeight)).rgb;
 		 vl+= texture2D(colortex1, texCoord.xy + vlOffsets[1] / vec2(viewWidth, viewHeight)).rgb;
 		 vl+= texture2D(colortex1, texCoord.xy + vlOffsets[2] / vec2(viewWidth, viewHeight)).rgb;
 		 vl+= texture2D(colortex1, texCoord.xy + vlOffsets[3] / vec2(viewWidth, viewHeight)).rgb;
-		 vl *= vl; vl *= vl; vl *= 0.125;
+	#endif
+	vl = DecodeShaftSum(vl);
 
 	color.rgb += vl;
 	

@@ -1,7 +1,17 @@
 #if defined SHADOW && defined SHADOW_ENTITY && defined MULTICOLORED_BLOCKLIGHT && DYNAMIC_HANDLIGHT == 2
 #define ACTIVE_PLAYER_LIGHTS
 #include "/lib/lighting/heldEmitters.glsl"
-const int remoteLightCapacity = 8;
+const int remoteLightCapacity = REMOTE_LIGHT_LIMIT;
+// Row 0 uses columns 0..65 for up to 32 lights. Columns 80..111 hold
+// conservative 4-block Z slab masks, cleared with the candidate table.
+const int remoteMaskBase = 80;
+const int remoteXYBase = remoteLightCapacity + 1;
+const int remoteSlabCount = 32;
+const int remoteSlabWidth = 256; // 4 blocks at 1/64-block precision
+const int remoteRadius = 480; // 7.5 blocks
+const int remoteUnitsPerBlock = 64;
+const int remoteGridOrigin = 4096;
+const uint remoteCoordMask = 65535u;
 
 vec3 RemoteLightGridPosition(uint entry) {
     return vec3(entry & 511u, (entry >> 18u) & 511u, (entry >> 9u) & 511u);
@@ -34,7 +44,7 @@ void RecordRemoteLight(vec3 pos) {
     uvec3 q = uvec3(floor(pos * 4.0 + 256.5));
     uint entry = q.x | (q.z << 9u) | (q.y << 18u) | (kind << 27u);
     // Rounded 1/64-block offsets span [-8, 8], requiring five bits per axis.
-    uvec3 sub = uvec3(floor(pos * 64.0 - (vec3(q) - 256.0) * 16.0 + 8.5));
+    uvec3 sub = uvec3(floor(pos * float(remoteUnitsPerBlock) - (vec3(q) - 256.0) * 16.0 + 8.5));
     uint detail = sub.x | (sub.z << 5u) | (sub.y << 10u);
     uint hash = (entry * 2654435769u) >> 22u;
     for (int i = 0; i < candidateCapacity; ++i) {
@@ -129,8 +139,14 @@ void ResolveRemoteLights() {
             }
         }
         imageStore(remoteLightImg, ivec2(slot, 0), uvec4((kind << 27u) | fine.z));
-        imageStore(remoteLightImg, ivec2(slot + remoteLightCapacity + 1, 0),
+        imageStore(remoteLightImg, ivec2(slot + remoteXYBase, 0),
                    uvec4(fine.x | (fine.y << 16u)));
+        // fine.z is in 1/64 blocks. Keep every slab within the 7.5-block radius.
+        int firstCell = max(0, (int(fine.z) - remoteRadius) / remoteSlabWidth);
+        int lastCell = min(remoteSlabCount - 1, (int(fine.z) + remoteRadius) / remoteSlabWidth);
+        for (int cell = firstCell; cell <= lastCell; ++cell) {
+            imageAtomicOr(remoteLightImg, ivec2(remoteMaskBase + cell, 0), 1u << uint(slot));
+        }
         memoryBarrierImage();
         count = remaining;
     }
@@ -141,19 +157,27 @@ vec3 remoteLightColor = vec3(0.0);
 
 float RemoteHandlight(vec3 pos) {
     float intensity = 0.0;
-    vec3 gridPos = pos * 64.0 + 4096.0;
-    for (int i = 0; i < remoteLightCapacity; ++i) {
+    vec3 gridPos = pos * float(remoteUnitsPerBlock) + float(remoteGridOrigin);
+    // Clamping keeps surfaces just outside the capture volume lit.
+    int cell = int(clamp(floor(gridPos.z / float(remoteSlabWidth)), 0.0, float(remoteSlabCount - 1)));
+    uint mask = texelFetch(remoteLightTex, ivec2(remoteMaskBase + cell, 0), 0).r;
+    while (mask != 0u) {
+        int i = findLSB(mask);
+        mask &= mask - 1u;
         uint entry = texelFetch(remoteLightTex, ivec2(i, 0), 0).r;
         if (entry == 0u) break;
-        uint xy = texelFetch(remoteLightTex, ivec2(i + remoteLightCapacity + 1, 0), 0).r;
-        vec3 q = vec3(xy & 65535u, xy >> 16u, entry & 65535u);
+        // Reject on Z before fetching packed XY. Same 7.5-block sphere as below.
+        float z = float(entry & remoteCoordMask);
+        if (abs(gridPos.z - z) >= float(remoteRadius)) continue;
+        uint xy = texelFetch(remoteLightTex, ivec2(i + remoteXYBase, 0), 0).r;
+        vec3 q = vec3(xy & remoteCoordMask, xy >> 16u, z);
         vec3 delta = gridPos - q;
         float distanceSquared = dot(delta, delta);
         // Even level 15 fades completely at 7.5 blocks (480 grid steps).
-        if (distanceSquared >= 480.0 * 480.0) continue;
+        if (distanceSquared >= float(remoteRadius * remoteRadius)) continue;
 
         EmitterData emitter = GetEmitterData(entry >> 27u);
-        float d = sqrt(distanceSquared) / 64.0;
+        float d = sqrt(distanceSquared) / float(remoteUnitsPerBlock);
         float light = float(emitter.level) - 2.0 * d;
         intensity = max(intensity, light);
         // Smoothstep also zeros the tint outside this emitter's radius.

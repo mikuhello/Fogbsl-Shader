@@ -1,100 +1,91 @@
-# FOGBSL Shader
+<h1 align="center">FOGBSL Shader</h1>
 
 <p align="center">
-  <a href="https://github.com/ra1nyxin/Fogbsl-Shader"><img src="https://img.shields.io/badge/FOGBSL-1.2-6f42c1?style=flat-square" alt="FOGBSL 1.2"></a>
+  <a href="https://github.com/ra1nyxin/Fogbsl-Shader"><img src="https://img.shields.io/badge/FOGBSL-1.3.0-6f42c1?style=flat-square" alt="FOGBSL 1.3.0"></a>
   <a href="https://www.minecraft.net/"><img src="https://img.shields.io/badge/Minecraft-26.2-62B47A?style=flat-square" alt="Minecraft 26.2"></a>
   <a href="https://irisshaders.dev/"><img src="https://img.shields.io/badge/Shader%20loader-Iris-4c9aff?style=flat-square" alt="Iris"></a>
 </p>
 
-FOGBSL 是一个面向 Minecraft 的光影包，重点放在体积雾、体积光束、天空、水面和镜头效果上。它保留了明亮、干净的画面基调，也加入了彩色光照和基础的矿石发光。
-
-当前版本是 **FOGBSL 1.2**。配置页面的画质预设只保留了“高”，其余效果仍然可以在各个设置页面里单独调整。
-
-## 多人动态光源
-
-联机探洞时，走在前面的队友举起火把，你也能看到脚下的路和两侧的洞壁被照亮。光照会跟着队友移动，换成灵魂灯笼，暖黄色的火光也会变成蓝光。
-
-除了火把和灯笼，手持萤石、海晶灯、末地烛等物品也能照亮周围。光的颜色和亮度会随物品变化。
-
-默认设置下即可看到这一效果。如果调整过光影设置，请将“动态手灯”设为“满”，并开启“实时阴影”“实体影子”和“彩色方块光”。
-
-## 画面预览
-
+<p align="center">在 Minecraft 里，看阳光穿过晨雾，队友手里的火把照亮矿洞。</p>
 <p align="center">
-  <img width="100%" height="100%" alt="部分矿石发光超平坦展示" src="https://github.com/user-attachments/assets/73e93549-2654-4a42-9d6c-df5d51eb548a" />
+  <a href="https://github.com/ra1nyxin/Fogbsl-Shader/releases"><strong>下载光影包</strong></a> ·
+  <a href="#安装">安装指南</a> ·
+  <a href="https://github.com/ra1nyxin/Fogbsl-Shader/issues">反馈问题</a>
 </p>
 
-<p align="center">
-  <img width="100%" height="100%" alt="矿石发光与彩色方块光" src="https://github.com/user-attachments/assets/676ae633-0192-488f-ae35-c234f8d3d0c1" />
-</p>
+<img width="100%" alt="阳光与体积雾" src="https://github.com/user-attachments/assets/d7afdd00-b2eb-4222-849b-8519f81a16ef" />
 
-<p align="center">
-  <img width="100%" height="100%" alt="阳光与体积雾" src="https://github.com/user-attachments/assets/d7afdd00-b2eb-4222-849b-8519f81a16ef" />
-</p>
+## 选哪个版本？
 
-## 主要效果
+- **标准版** · 想看体积云、彩色阴影和完整反射，选 `FOGBSL-1.3.0.zip`。
+- **LOW 低配版** · 用核显或更在意帧率，先试 `FOGBSL-1.3.0-LOW.zip`。它改用天空盒云，缩短阴影距离，仍保留雾、太阳光束、矿石发光和多人动态手灯。
 
-### 体积雾和体积光束
+两版都能逐项调节画质。要切换版本，在光影包列表里选择另一个 ZIP。重置设置会恢复当前包的默认值。
 
-- 有高度变化的雾层，山谷、洞穴和高处的空气不会挤在同一层颜色里。
-- 太阳和月亮可以穿过雾产生体积光束，天气和时间会影响光束的强弱与范围。
-- 下界、末地和主世界分别使用独立的雾密度设置。
-- 水下雾、远处原版雾和云雾都可以单独配置。
+<details>
+<summary>展开对比两版默认画质</summary>
 
-### 材质、天空和水面
+| 默认设置 | 标准版 | LOW |
+| --- | --- | --- |
+| 阴影分辨率 / 距离 | 2048 / 256 | 1024 / 128 |
+| 彩色阴影、环境光遮蔽、水面视差 | 开启 | 关闭 |
+| 彩色方块光距离 | 384 | 128 |
+| 远程手灯上限 | 32 | 8 |
+| 云 | 体积云 | 天空盒云 |
+| 反射 | 完整 | 天空和镜面 |
+| 体积光束采样 | 全分辨率，7 次 | 半宽半高，3 次 |
+| 彩色光雾 | 开启 | 关闭 |
+| 彩色光照体素尺寸 | 384 × 256 × 384 | 128 × 64 × 128 |
+| 阴影过滤 | 9 点 | 5 点 |
+| 抗锯齿 / 锐化 | FXAA + TAA / 自动 | TAA / 1 |
+| 泛光采样核 / 层数 | 6 × 6 / 7 | 4 × 4 / 5 |
+| 天空盒云采样上限 | 自动（默认使用体积云） | 6 |
 
-- 自发光材质、反射、法线和视差选项集中在“材质”页面。
-- 天空盒、太阳、月亮、星星和极光可以分别调整强度与颜色。
-- 水面支持法线、视差、焦散、阴影着色和水下雾。
-- 云、天气、植被摆动和水面动画可以单独开关。
+LOW 使用深度信息重建光束，玻璃和水面等透明区域单独计算。启用折射、Distant Horizons 或 Voxy 时，光束会恢复全分辨率。
 
-### 镜头效果
-
-光影包提供景深、运动模糊、泛光、镜头光晕、暗角、色差和水下畸变。想要更清晰的建造截图时，可以只保留抗锯齿和轻微泛光；想要氛围感更强时，再把景深和镜头效果打开。
+</details>
 
 ## 安装
 
-1. 安装支持光影包的加载器。推荐使用 [Iris Shaders](https://irisshaders.dev/)，并准备好与你的 Minecraft 版本匹配的 Fabric 环境。
-2. 从仓库下载 `FOGBSL1.2.zip`，或者使用项目构建出的压缩包。
-3. 把压缩包直接放进游戏实例的 `shaderpacks` 文件夹。不要先解压。
-4. 启动游戏，在“视频设置 → 光影包”里选择 **FOGBSL1.2**。
-5. 打开光影设置后，画质预设选择“高”。这是当前唯一保留的预设，其余项目可以继续手动修改。
+目标环境为 **Minecraft 26.2**（理论支持 1.21.x 和 26.x）、Fabric Loader 0.19.3 和 [Iris Shaders](https://irisshaders.dev/)。光影设置支持简体中文和英语。
 
-典型路径如下：
+1. 在当前游戏实例中装好匹配的 Fabric 和 Iris。
+2. 从 [Releases](https://github.com/ra1nyxin/Fogbsl-Shader/releases) 下载所选版本的 ZIP，**不用解压**。
+3. 进入游戏，打开「视频设置 → 光影包」，将 ZIP 放进当前实例的 `shaderpacks` 文件夹，选中对应的 FOGBSL 光影包。
 
-```text
-.minecraft/
-└─ shaderpacks/
-   └─ FOGBSL1.2.zip
-```
+使用 PCL 等启动器时，请确认打开的是当前实例的目录。以 LOW 为例，文件路径为 `.minecraft/shaderpacks/FOGBSL-1.3.0-LOW.zip`。
 
-如果你使用的是 PCL 或其他启动器，请把文件放进当前游戏实例对应的 `.minecraft` 目录，不要只放到启动器总目录。
+## 洞穴里的光
 
-## 设置建议
+联机探洞时，队友的火把会照亮沿途的洞壁。换成灵魂灯笼，暖黄色的火光就变成了蓝光。萤石、海晶灯和末地烛也能照亮周围。标准版最多处理 32 个远程手灯，LOW 最多处理 8 个。
 
-### 想提高帧率
+<img width="100%" alt="矿石发光与彩色方块光" src="https://github.com/user-attachments/assets/676ae633-0192-488f-ae35-c234f8d3d0c1" />
 
-优先尝试降低阴影贴图分辨率和阴影距离；如果仍然不够，再降低彩色方块光距离，或者关闭屏幕空间彩色方块光。矿石发光依赖体素光照，开启后会比普通自发光多占用一些显存和计算时间。
+<details>
+<summary>查看超平坦世界中的矿石发光对照图</summary>
 
-## 兼容性
+<img width="100%" alt="部分矿石发光超平坦展示" src="https://github.com/user-attachments/assets/73e93549-2654-4a42-9d6c-df5d51eb548a" />
 
-| 项目 | 当前目标 |
-| --- | --- |
-| Minecraft | 26.2 |
-| 游戏环境 | Fabric |
-| 光影加载器 | Iris Shaders |
-| 目标实例 | Fabric Loader 0.19.3 |
-| 语言 | 简体中文、English |
+</details>
 
-光影包内部使用 GLSL 着色器和 Iris 的光影扩展。其他 Minecraft 版本或其他光影加载器可能可以启动，但没有在本项目中专项验证。遇到渲染异常时，先确认 Iris、显卡驱动和游戏版本都匹配，再检查是否同时启用了其他会改写光影管线的模组。
+## 画面调校
+
+- **雾与天空** · 主世界、下界和末地的雾密度可以分别设置。日月光束随天气和时间变化，星空与极光也能单独调色。
+- **水面与材质** · 在「材质」里调整自发光、反射、法线和视差。水下雾和水面焦散也可以单独调节。
+- **建筑截图** · 想看清远处的细节，可以关闭景深与运动模糊，保留抗锯齿和少量泛光。
+
+<details>
+<summary>帧率偏低、光束有颗粒或看不到队友的手灯？</summary>
+
+- **帧率偏低** · 先降低阴影分辨率和距离，再缩短彩色方块光距离，或关闭屏幕空间彩色方块光。矿石发光依赖体素光照，也会增加显存占用。
+- **LOW 光束有颗粒或遮挡物边缘发暗** · 提高光束采样次数，或关闭半分辨率光束。
+- **上下楼时光照突变** · 关闭彩色方块光的半高度选项。
+- **看不到队友的手灯** · 将「动态手灯」设为「满」，并开启「实时阴影」「实体影子」和「彩色方块光」。
+
+</details>
 
 ## 反馈与贡献
 
-发现问题时，请在 [Issues](https://github.com/ra1nyxin/Fogbsl-Shader/issues) 里附上：
+[提交问题](https://github.com/ra1nyxin/Fogbsl-Shader/issues) 时，请附上游戏和 Iris 版本、光影包版本与设置、显卡型号与驱动版本，以及复现步骤或日志。遇到光照异常时，请附上截图并注明所在维度。
 
-- Minecraft 版本和光影加载器版本
-- 显卡型号与驱动版本
-- 使用的光影设置
-- 游戏日志或能稳定复现问题的场景
-
-如果是颜色、雾密度或光照范围的问题，最好附上截图，并说明当时是在主世界、下界还是末地。这样比只写“效果不对”更容易定位到具体的渲染阶段。
+[本地构建、测试与自动发布](BUILDING.md) · [MIT 许可证](LICENSE)

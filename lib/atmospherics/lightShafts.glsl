@@ -208,7 +208,16 @@ vec3 ApplyBlocklightFogMultiplier(vec3 totalBlocklight, float maxDist) {
 }
 
 //Light shafts based on Robobo1221's implementation
-vec3 GetLightShafts(vec3 viewPos, float linZ0, float linZ1, float hand, float dither, vec3 translucent) {
+struct ShaftRay {
+	vec2 uv;
+	vec3 viewPos;
+	float frontDepth; // Linear distances along the view axis.
+	float backDepth;
+	float hand;
+	vec3 transmission;
+};
+
+vec3 GetLightShafts(ShaftRay ray, float dither) {
 	vec3 vl = vec3(0.0);
 	vec3 totalShadow = vec3(0.0);
 	vec3 totalBlocklight = vec3(0.0);
@@ -221,20 +230,20 @@ vec3 GetLightShafts(vec3 viewPos, float linZ0, float linZ1, float hand, float di
 	#endif
 	#endif
 	
-	float falloff = GetLightShaftsFalloff(viewPos, hand);
+	float falloff = GetLightShaftsFalloff(ray.viewPos, ray.hand);
 
 	float maxDist = 128.0;
 	
-	float linearZ0 = linZ0;
-	float linearZ1 = linZ1;
+	float linearZ0 = ray.frontDepth;
+	float linearZ1 = ray.backDepth;
 
-	vec3 worldPos = ToWorld(viewPos);
+	vec3 translucent = ray.transmission;
 	
 	vec3 waterTint = waterColor.rgb / (waterColor.a * waterColor.a);
 	waterTint = mix(vec3(1.0), waterTint, pow(waterAlpha, 0.25));
 	
-	#ifndef MCBL_FOG
-	if (falloff < 0.0) {
+	#if !defined MCBL_FOG || !defined MULTICOLORED_BLOCKLIGHT
+	if (falloff <= 0.0 || shadowFade == 0.0) {
 		return vec3(0.0);
 	}
 	#endif
@@ -244,19 +253,14 @@ vec3 GetLightShafts(vec3 viewPos, float linZ0, float linZ1, float hand, float di
 	totalShadow += max(enableShadows - vec3(1.0), vec3(0.0));
 	#endif
 
-	for(int i = 0; i < 7; i++) {
-		float currentDist = exp2(i + dither) - 0.95;
+	for(int i = 0; i < SHAFT_SAMPLES; i++) {
+		float currentDist = exp2((float(i) + dither) * (7.0 / float(SHAFT_SAMPLES))) - 0.95;
 
 		if (IsRayMarcherHit(currentDist, maxDist, linearZ0, linearZ1, translucent)) break;
 		
 		vec3 shadowTint = GetShadowTint(translucent, waterTint, currentDist, linearZ0);
 
-		vec3 sampleWorldPos = GetSampleWorldPos(texCoord, currentDist);
-		vec3 sampleShadowPos = ToShadow(sampleWorldPos);
-		sampleShadowPos = DistortShadow(sampleShadowPos);
-
-		sampleShadowPos.z += 0.0512 / shadowMapResolution;
-
+		vec3 sampleWorldPos = GetSampleWorldPos(ray.uv, currentDist);
 		vec3 shadow = vec3(0.0);
 		vec3 blocklight = vec3(0.0);
 
@@ -265,16 +269,26 @@ vec3 GetLightShafts(vec3 viewPos, float linZ0, float linZ1, float hand, float di
 		#endif
 
 		#ifndef NETHER
+		#ifdef TEST_SHAFT_CULL
+		// Skip the shadow projection, but still accumulate colored fog below.
+		if (shadowFade != 0.0 && falloff != 0.0) {
+		#endif
+		vec3 sampleShadowPos = ToShadow(sampleWorldPos);
+		sampleShadowPos = DistortShadow(sampleShadowPos);
+
+		sampleShadowPos.z += 0.0512 / shadowMapResolution;
 		bool isShadowSampleValid = IsSampleInShadowmap(sampleShadowPos);
 		#ifdef MCBL_FOG
 		isShadowSampleValid = isShadowSampleValid && falloff > 0.0;
 		#endif
-
 		if (isShadowSampleValid) {
 			shadow = SampleShadow(sampleShadowPos);
 		} else {
 			shadow = vec3(1.0);
 		}
+		#ifdef TEST_SHAFT_CULL
+		}
+		#endif
 		shadow *= shadowTint;
 		#ifdef END
 		shadow *= mix(0.5, noise3D, LIGHT_SHAFT_END_SMOKE);
@@ -320,7 +334,7 @@ vec3 GetLightShafts(vec3 viewPos, float linZ0, float linZ1, float hand, float di
 	totalBlocklight = ApplyBlocklightFogMultiplier(totalBlocklight, maxDist);
 	#endif
 
-	vl = (totalShadow + totalBlocklight) / 7.0;
+	vl = (totalShadow + totalBlocklight) / float(SHAFT_SAMPLES);
 	vl *= 1.0 - max(blindFactor, darknessFactor);
 
 	vl = pow(vl / 32.0, vec3(0.25));
@@ -328,3 +342,10 @@ vec3 GetLightShafts(vec3 viewPos, float linZ0, float linZ1, float hand, float di
 	
 	return vl;
 }
+#ifdef PACKED_SHAFTS
+// Transparent pixels keep their own depth interval and transmission, never
+// averaging a neighbor's glass tint or a ray behind another opaque surface.
+vec3 DirectShaft(ShaftRay ray, float noise) {
+	return DecodeShaftSum(4.0 * GetLightShafts(ray, noise));
+}
+#endif

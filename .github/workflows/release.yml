@@ -1,0 +1,67 @@
+name: Shader packs
+on:
+  pull_request:
+  push:
+    branches: [master]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Check profile defaults and archives
+        run: python -m unittest discover -s tests
+      - name: Test both remote light limits on Mesa
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri
+          python -m pip install moderngl==5.13.0
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/remote_handlight.py
+      - name: Build both editions
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            python scripts/build.py --version "${GITHUB_REF_NAME#v}"
+          else
+            python scripts/build.py
+          fi
+      - name: Compile shaders from both final archives
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args=(--version "${GITHUB_REF_NAME#v}")
+          fi
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/compile_stages.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: shaderpacks
+          path: dist/FOGBSL-*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: shaderpacks
+          path: dist
+      - name: Publish tag with both packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --generate-notes dist/FOGBSL-*.zip
