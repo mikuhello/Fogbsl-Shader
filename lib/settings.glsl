@@ -33,6 +33,7 @@ Please don't edit anything from Undefine section and onwards.
   const float shadowDistance = 256.0; //[128.0 192.0 256.0 384.0 512.0 768.0 1024.0]
   const float shadowMapBias = 1.0 - 25.6 / shadowDistance;
   #define SHADOW_FILTER
+  #define SHADOW_TAPS 9 //[5 9]
   #define SHADOW_COLOR
 
   #define SHADOW_ENTITY
@@ -49,6 +50,7 @@ Please don't edit anything from Undefine section and onwards.
   #define MULTICOLORED_BLOCKLIGHT
   #define DESATURATION
   #define DESATURATION_FACTOR 1.5 //[2.0 1.5 1.0 0.5 0.0]
+  #define REMOTE_LIGHT_LIMIT 32 //[8 32]
   #define DYNAMIC_HANDLIGHT 2 //[0 1 2]
 //#define HALF_LAMBERT
   
@@ -119,6 +121,7 @@ Please don't edit anything from Undefine section and onwards.
   #define CLOUD_HEIGHT -1 // [-1 -64 -48 -32 -16 0 16 32 48 64 80 96 112 128 144 160 176 192 208 224 240 256 272 288 304 320]
   #define CLOUD_SCALE 12.0 //[4.0 6.0 8.0 10.0 12.0 14.0 16.0]
   #define CLOUD_STRETCH 1.0 //[2.0 1.4 1.0 0.7 0.5]
+  #define SKY_CLOUD_STEPS 0 //[0 4 6 8 10]
   #define CLOUD_THICKNESS 5 //[2 4 5 7 10]
   #define CLOUD_DETAIL 1.0 //[0.3 0.7 1.0 1.3 1.7]
   #define CLOUD_SPEED 1.00 //[0.25 0.50 0.75 1.00 1.25 1.50 1.75 2.00 2.50 3.00 3.50 4.00]
@@ -203,6 +206,8 @@ Please don't edit anything from Undefine section and onwards.
   #define WAVING_LANTERN
 
   #define LIGHT_SHAFT
+  #define SHAFT_SAMPLES 7 //[2 3 4 7]
+//#define HALF_RES_SHAFTS
   #define LIGHT_SHAFT_STRENGTH 1.00 //[0.25 0.50 0.75 1.00 1.25 1.50 1.75 2.00]
   #define LIGHT_SHAFT_END_SMOKE 1.00 //[0.00 0.25 0.50 0.75 1.00]
   #define LIGHT_SHAFT_MORNING_FALLOFF 0.25 //[0.05 0.10 0.15 0.20 0.25 0.30 0.35 0.40 0.45 0.50 0.55 0.60 0.65 0.70 0.75 0.80 0.85 0.90 0.95 1.00]
@@ -226,6 +231,7 @@ Please don't edit anything from Undefine section and onwards.
   #define DOF_FOCUS_DISTANCE 8.0 //[1.0 2.0 4.0 6.0 8.0 12.0 16.0 24.0 32.0 48.0 64.0 96.0 128.0 192.0 256.0 384.0 512.0]
 //#define MOTION_BLUR
   #define MOTION_BLUR_STRENGTH 1.00 //[0.25 0.50 0.75 1.00 1.25 1.50 1.75 2.00]
+  #define BLOOM_KERNEL 6 //[4 6]
   #define BLOOM_RADIUS 3 //[1 2 3]
   #define BLOOM_STRENGTH 1.00 //[0.25 0.50 0.75 1.00 1.25 1.50 1.75 2.00 2.25 2.50 2.75 3.00 3.25 3.50 3.75 4.00]
   #define BLOOM_CONTRAST 0 //[-4 -3 -2 -1 0 1 2 3 4]

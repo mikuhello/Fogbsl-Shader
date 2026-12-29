@@ -41,10 +41,7 @@ uniform mat4 dhProjectionInverse, dhPreviousProjection;
 uniform sampler2D dhDepthTex1;
 #endif
 
-//Optifine Constants//
-#ifdef LIGHT_SHAFT
-const bool colortex1MipmapEnabled = true;
-#endif
+// All antialiasing reads explicitly sample level zero.
 
 //Common Functions//
 float GetLuminance(vec3 color) {

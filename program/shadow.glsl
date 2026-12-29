@@ -3,6 +3,10 @@ BSL Shaders v10 Series by Capt Tatsu
 https://capttatsu.com 
 */ 
 
+#ifdef VSH
+#extension GL_ARB_shader_image_load_store : enable
+#endif
+
 //Settings//
 #include "/lib/settings.glsl"
 
@@ -165,8 +169,6 @@ void main() {
 
 //Vertex Shader/////////////////////////////////////////////////////////////////////////////////////
 #ifdef VSH
-
-#extension GL_ARB_shader_image_load_store : enable
 
 //Varyings//
 varying float mat;

@@ -8,6 +8,7 @@ https://capttatsu.com
 
 //Fragment Shader///////////////////////////////////////////////////////////////////////////////////
 #ifdef FSH
+#include "/lib/bloomLayers.glsl"
 
 //Varyings//
 varying vec2 texCoord;
@@ -25,7 +26,11 @@ float ph = 0.8 / min(720.0, viewHeight);
 float pw = ph / aspectRatio;
 vec2 view = vec2(1.0 / viewWidth, 1.0 / viewHeight);
 
+#if BLOOM_KERNEL == 4
+float weight[4] = float[4](0.125, 0.375, 0.375, 0.125);
+#else
 float weight[6] = float[6](0.03, 0.15, 0.32, 0.32, 0.15, 0.03);
+#endif
 
 //Common Functions//
 vec3 BloomTile(float lod, vec2 coord, vec2 offset) {
@@ -35,10 +40,10 @@ vec3 BloomTile(float lod, vec2 coord, vec2 offset) {
 	vec2 padding = vec2(0.5) + 2.0 * view * scale;
 
 	if (abs(coord.x - 0.5) < padding.x && abs(coord.y - 0.5) < padding.y) {
-		for(int i = 0; i < 6; i++) {
-			for(int j = 0; j < 6; j++) {
+		for(int i = 0; i < BLOOM_KERNEL; i++) {
+			for(int j = 0; j < BLOOM_KERNEL; j++) {
 				float wg = weight[i] * weight[j];
-				vec2 pixelOffset = vec2((float(i) - 2.5) * pw, (float(j) - 2.5) * ph);
+				vec2 pixelOffset = vec2((float(i) - (float(BLOOM_KERNEL) - 1.0) * 0.5) * pw, (float(j) - (float(BLOOM_KERNEL) - 1.0) * 0.5) * ph);
 				vec2 sampleCoord = coord + pixelOffset * scale;
 				bloom += texture2D(colortex0, sampleCoord).rgb * wg;
 			}
@@ -58,8 +63,12 @@ void main() {
 	     blur += BloomTile(3.0, bloomCoord, vec2(0.50     , 0.25  ) + vec2( 4.0, 4.0) * view);
 	     blur += BloomTile(4.0, bloomCoord, vec2(0.625    , 0.25  ) + vec2( 8.0, 4.0) * view);
 	     blur += BloomTile(5.0, bloomCoord, vec2(0.6875   , 0.25  ) + vec2(12.0, 4.0) * view);
+	#ifdef BLOOM_LAYER_6
 	     blur += BloomTile(6.0, bloomCoord, vec2(0.625    , 0.3125) + vec2( 8.0, 8.0) * view);
+	#endif
+	#ifdef BLOOM_LAYER_7
 	     blur += BloomTile(7.0, bloomCoord, vec2(0.640625 , 0.3125) + vec2(12.0, 8.0) * view);
+	#endif
 
 		 blur = pow(blur / 32.0, vec3(0.25));
 		

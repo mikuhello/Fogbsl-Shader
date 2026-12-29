@@ -1,8 +1,18 @@
 #shaders/lang/zh_cn.lang
 
 #Profiles
-profile.HIGH=高
-profile.comment=高：中等质量阴影、环境光遮蔽、体积光束和 TAA。
+profile.DEFAULT=默认
+profile.comment=默认：中等质量阴影、环境光遮蔽、体积光束和 TAA。
+
+option.REMOTE_LIGHT_LIMIT=远程手灯上限
+option.SHADOW_TAPS=阴影过滤采样次数
+option.HALF_RES_SHAFTS=半分辨率光束
+option.SHAFT_SAMPLES=光束采样次数
+
+option.SKY_CLOUD_STEPS=天空盒云采样次数
+value.SKY_CLOUD_STEPS.0=自动
+option.DISABLE_BLOOM=关闭泛光
+option.BLOOM_KERNEL=泛光采样核
 
 #Screens
 screen.LIGHTING=光照
@@ -82,8 +92,8 @@ screen.EXTRAS=其他
 
 #Settings
 option.ABOUT=By Capt Tatsu & ra1nyxin
-option.ABOUT.comment=FOGBSL 1.2
-value.ABOUT.0=1.2
+option.ABOUT.comment=FOGBSL 1.3.0
+value.ABOUT.0=1.3.0
 
 #Lighting
 option.SHADOW=实时阴影

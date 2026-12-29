@@ -8,6 +8,7 @@ https://capttatsu.com
 
 //Fragment Shader///////////////////////////////////////////////////////////////////////////////////
 #ifdef FSH
+#include "/lib/atmospherics/shaftLayout.glsl"
 
 //Varyings//
 varying vec2 texCoord;
@@ -236,6 +237,9 @@ vec3 GetMultiColoredBlocklight(vec2 coord, float z0, float z1, float dither) {
 #endif
 
 #include "/lib/atmospherics/lightShafts.glsl"
+#ifdef PACKED_SHAFTS
+#include "/lib/atmospherics/shaftTrace.glsl"
+#endif
 #endif
 
 #ifdef OUTLINE_ENABLED
@@ -360,10 +364,15 @@ void main() {
 	color.rgb = mix(color.rgb, outerOutline.rgb, outerOutline.a);
 	#endif
 	
-	#ifdef LIGHT_SHAFT
-    vec3 translucent = texture2D(colortex1,texCoord).rgb;
+	vec3 directShaft = vec3(0.0);
+	#if defined LIGHT_SHAFT && (!defined NETHER || (defined MULTICOLORED_BLOCKLIGHT && defined MCBL_FOG))
+	#ifdef PACKED_SHAFTS
+	vec3 vl;
+	TracePackedShafts(z0, z1, viewPos.xyz, vl, directShaft);
+	#else
+	vec3 translucent = texture2D(colortex1,texCoord).rgb;
 	float blueNoise = texture2D(noisetex, gl_FragCoord.xy / 512.0).b;
-	float hand = float(z0 < 0.56);
+	float hand = float(ShaftHand(z0));
 
 	float linZ0 = -viewPos.z;
 	float linZ1 = GetLinearDepth(z1, gbufferProjectionInverse);
@@ -383,7 +392,8 @@ void main() {
 	}
 	#endif
 
-	vec3 vl = GetLightShafts(viewPos.xyz, linZ0, linZ1, hand, blueNoise, translucent);
+	vec3 vl = GetLightShafts(ShaftRay(texCoord, viewPos.xyz, linZ0, linZ1, hand, translucent), blueNoise);
+	#endif
 	#else
 	vec3 vl = vec3(0.0);
     #endif
@@ -411,6 +421,7 @@ void main() {
 	#endif
 	#endif
 	
+	color.rgb += directShaft;
     /*DRAWBUFFERS:01*/
 	gl_FragData[0] = color;
 	gl_FragData[1] = vec4(vl, 1.0);

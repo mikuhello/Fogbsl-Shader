@@ -8,6 +8,7 @@ https://capttatsu.com
 
 //Fragment Shader///////////////////////////////////////////////////////////////////////////////////
 #ifdef FSH
+#include "/lib/bloomLayers.glsl"
 
 //Varyings//
 varying vec2 texCoord;
@@ -117,8 +118,12 @@ void Bloom(inout vec3 color, vec2 coord) {
 	vec3 blur3 = GetBloomTile(3.0, coord, vec2(0.50     , 0.25  ) + vec2( 4.5, 4.0) * view);
 	vec3 blur4 = GetBloomTile(4.0, coord, vec2(0.625    , 0.25  ) + vec2( 8.5, 4.0) * view);
 	vec3 blur5 = GetBloomTile(5.0, coord, vec2(0.6875   , 0.25  ) + vec2(12.5, 4.0) * view);
+	#ifdef BLOOM_LAYER_6
 	vec3 blur6 = GetBloomTile(6.0, coord, vec2(0.625    , 0.3125) + vec2( 8.5, 8.0) * view);
+	#endif
+	#ifdef BLOOM_LAYER_7
 	vec3 blur7 = GetBloomTile(7.0, coord, vec2(0.640625 , 0.3125) + vec2(12.5, 8.0) * view);
+	#endif
 	
 	#ifdef DIRTY_LENS
 	float newAspectRatio = 1.777777777777778 / aspectRatio;
@@ -129,7 +134,9 @@ void Bloom(inout vec3 color, vec2 coord) {
 	blur4 *= dirt *  4.0 + 1.0;
 	blur5 *= dirt *  8.0 + 1.0;
 	blur6 *= dirt * 16.0 + 1.0;
+	#ifdef BLOOM_LAYER_7
 	blur7 *= dirt * 32.0 + 1.0;
+	#endif
 	#endif
 
 	#if BLOOM_RADIUS == 1

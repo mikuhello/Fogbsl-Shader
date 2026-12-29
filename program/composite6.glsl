@@ -18,10 +18,7 @@ uniform float viewWidth, viewHeight, aspectRatio;
 
 uniform sampler2D colortex1;
 
-//Optifine Constants//
-#ifdef LIGHT_SHAFT
-const bool colortex1MipmapEnabled = true;
-#endif
+// All antialiasing reads explicitly sample level zero.
 
 //Common Functions//
 float GetLuminance(vec3 color) {

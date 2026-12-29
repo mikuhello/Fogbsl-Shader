@@ -99,20 +99,29 @@ vec3 SampleBasicShadow(vec3 shadowPos, float subsurface) {
     return clamp(shadowCol * (1.0 - shadow0) + shadow0, vec3(0.0), vec3(16.0));
 }
 
+vec2 FilterTap(int i) {
+    #if SHADOW_TAPS == 5
+    // Center plus four cardinal directions, in the same order for colored shadows.
+    return shadowOffsets[i == 0 ? 0 : i * 2 - 1];
+    #else
+    return shadowOffsets[i];
+    #endif
+}
+
 vec3 SampleFilteredShadow(vec3 shadowPos, float offset, float subsurface) {
     float shadow0 = 0.0;
     
-    for (int i = 0; i < 9; i++) {
-        vec2 shadowOffset = shadowOffsets[i] * offset;
+    for (int i = 0; i < SHADOW_TAPS; i++) {
+        vec2 shadowOffset = FilterTap(i) * offset;
         shadow0 += texture2DShadow(shadowtex0, vec3(shadowPos.st + shadowOffset, shadowPos.z));
     }
-    shadow0 /= 9.0;
+    shadow0 /= float(SHADOW_TAPS);
 
     vec3 shadowCol = vec3(0.0);
     #ifdef SHADOW_COLOR
     if (shadow0 < 0.999) {
-        for (int i = 0; i < 9; i++) {
-            vec2 shadowOffset = shadowOffsets[i] * offset;
+        for (int i = 0; i < SHADOW_TAPS; i++) {
+            vec2 shadowOffset = FilterTap(i) * offset;
             vec3 shadowColSample = texture2D(shadowcolor0, shadowPos.st + shadowOffset).rgb *
                          texture2DShadow(shadowtex1, vec3(shadowPos.st + shadowOffset, shadowPos.z));
             #ifdef WATER_CAUSTICS
@@ -120,7 +129,7 @@ vec3 SampleFilteredShadow(vec3 shadowPos, float offset, float subsurface) {
             #endif
             shadowCol += shadowColSample;
         }
-        shadowCol /= 9.0;
+        shadowCol /= float(SHADOW_TAPS);
     }
     #endif
 

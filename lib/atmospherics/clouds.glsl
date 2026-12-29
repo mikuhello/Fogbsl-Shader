@@ -190,7 +190,12 @@ vec4 DrawCloudSkybox(vec3 viewPos, float z, float dither, vec3 lightCol, vec3 am
 	#endif
 	#endif
 
-	int samples = CLOUD_THICKNESS * 2;
+	const int defaultLayers = CLOUD_THICKNESS * 2;
+	#if SKY_CLOUD_STEPS > 0
+	int samples = SKY_CLOUD_STEPS;
+	#else
+	int samples = defaultLayers;
+	#endif
 	
 	float cloud = 0.0, cloudLighting = 0.0;
 
@@ -242,6 +247,10 @@ vec4 DrawCloudSkybox(vec3 viewPos, float z, float dither, vec3 lightCol, vec3 am
 			float sampleLighting = pow(currentStep, 1.125 * halfVoLSqr + 0.875) * 0.8 + 0.2;
 			sampleLighting *= 1.0 - pow(noise, noiseLightFactor);
 
+			#if SKY_CLOUD_STEPS > 0
+			// Preserve accumulated opacity across different skybox layer counts.
+			noise = 1.0 - pow(clamp(1.0 - noise, 0.0, 1.0), float(defaultLayers) / float(samples));
+			#endif
 			cloudLighting = mix(cloudLighting, sampleLighting, noise * (1.0 - cloud * cloud));
 			cloud = mix(cloud, 1.0, noise);
 
