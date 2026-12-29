@@ -33,4 +33,6 @@ python tests/compile_stages.py
 
 ## 自动构建与发布
 
-PR、master 和版本标签构建两份光影包后，在 Linux Mesa 上编译 ZIP 内三个维度的主要着色器。任一检查失败会阻止上传及发版。推送到 `master` 还会保留 7 天构建产物。推送 `vX.Y.Z` 标签时，工作流使用标签版本号构建并检查两份 ZIP，成功后创建带自动更新说明的 GitHub Release。对照包不参与发布。
+PR 和 `master` 推送都会构建两份光影包，并在 Linux Mesa 上编译 ZIP 内三个维度的主要着色器。任一检查失败会阻止上传及发版。推送的构建产物保留 7 天。对照包不参与发布。
+
+推送到 `master` 并通过检查后，CI 为构建提交生成随机 tag，把标准版和 Low 版 ZIP 一起放入预发行版，并替换上一次 CI 的预发行版和 tag。需要更新版本号时，只改 `scripts/build.py` 的 `VERSION`。工作流合并到 `master` 后，当前版本会随这次推送发布。

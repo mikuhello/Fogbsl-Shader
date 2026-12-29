@@ -3,14 +3,17 @@ on:
   pull_request:
   push:
     branches: [master]
-    tags: ['v*']
 
 permissions:
   contents: read
 
+concurrency: shaderpacks-${{ github.ref }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,19 +30,13 @@ jobs:
           python -m pip install moderngl==5.13.0
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/remote_handlight.py
       - name: Build both editions
+        id: pack
         run: |
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            python scripts/build.py --version "${GITHUB_REF_NAME#v}"
-          else
-            python scripts/build.py
-          fi
+          python scripts/build.py
+          version=$(python -c 'from scripts.build import VERSION; print(VERSION)')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Compile shaders from both final archives
-        run: |
-          args=()
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            args=(--version "${GITHUB_REF_NAME#v}")
-          fi
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/compile_stages.py "${args[@]}"
+        run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/compile_stages.py
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push'
         with:
@@ -49,7 +46,7 @@ jobs:
           retention-days: 7
 
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: build
     permissions:
       contents: write
@@ -59,9 +56,30 @@ jobs:
         with:
           name: shaderpacks
           path: dist
-      - name: Publish tag with both packs
+      - name: Replace the CI prerelease
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --generate-notes dist/FOGBSL-*.zip
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')
+          if [[ "$GITHUB_SHA" != "$head" ]]; then
+            echo 'A newer commit is on master. Skipping this prerelease.'
+            exit 0
+          fi
+
+          previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '
+            .[] | select(.prerelease and (.draft | not) and .author.login == "github-actions[bot]")
+            | .tag_name | select(startswith("shaderpacks-"))
+          ')
+          tag="shaderpacks-$(cat /proc/sys/kernel/random/uuid)"
+          # Upload both packs before removing the previous public prerelease.
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --prerelease --title "FOGBSL $VERSION" \
+            --notes "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
+            "dist/FOGBSL-$VERSION.zip" "dist/FOGBSL-$VERSION-LOW.zip"
+
+          while IFS= read -r old_tag && [[ -n "$old_tag" ]]; do
+            gh release delete "$old_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          done <<< "$previous"
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft=false
