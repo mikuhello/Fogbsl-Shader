@@ -8,11 +8,13 @@ vec3 RemoteLightGridPosition(uint entry) {
 }
 
 #if defined VSH || defined CSH
-// Row 0 holds the eight final lights and the candidate count. Rows 1 and
-// 2 are a deduplication table and its dense list, cleared by Iris each frame.
+// Row 0: Z/kind, count, XY, overflow. Rows 1/3: hashed keys and offsets.
+// Rows 2/4: parallel dense lists of slot indices and keys, cleared by Iris.
 layout(r32ui) coherent uniform uimage2D remoteLightImg;
 const ivec2 candidateCountCoord = ivec2(remoteLightCapacity, 0);
 const int candidateCapacity = 1024;
+
+const ivec2 overflowCoord = ivec2(remoteLightCapacity * 2 + 1, 0);
 
 float RemoteDistanceSq(uint entry) {
     vec3 offset = RemoteLightGridPosition(entry) - 256.0;
@@ -31,19 +33,24 @@ void RecordRemoteLight(vec3 pos) {
 
     uvec3 q = uvec3(floor(pos * 4.0 + 256.5));
     uint entry = q.x | (q.z << 9u) | (q.y << 18u) | (kind << 27u);
-    // Claim one slot per distinct vertex. Only the first writer appends it.
+    // Rounded 1/64-block offsets span [-8, 8], requiring five bits per axis.
+    uvec3 sub = uvec3(floor(pos * 64.0 - (vec3(q) - 256.0) * 16.0 + 8.5));
+    uint detail = sub.x | (sub.z << 5u) | (sub.y << 10u);
     uint hash = (entry * 2654435769u) >> 22u;
     for (int i = 0; i < candidateCapacity; ++i) {
         int slot = (int(hash) + i) % candidateCapacity;
         uint prev = imageAtomicCompSwap(remoteLightImg, ivec2(slot, 1), 0u, entry);
-        if (prev == entry) return;
-        if (prev == 0u) {
+        if (prev == 0u || prev == entry) {
+            imageAtomicMax(remoteLightImg, ivec2(slot, 3), detail);
+            if (prev == entry) return;
             int index = int(imageAtomicAdd(remoteLightImg, candidateCountCoord, 1u));
-            imageStore(remoteLightImg, ivec2(index, 2), uvec4(entry));
+            imageStore(remoteLightImg, ivec2(index, 2), uvec4(slot));
+            imageStore(remoteLightImg, ivec2(index, 4), uvec4(entry));
             return;
         }
     }
 
+    imageAtomicOr(remoteLightImg, overflowCoord, 1u);
     // Full table only: keep the nearest keys. Each failed swap means a
     // competing writer strictly improved a slot. No locks or spin waits.
     for (;;) {
@@ -66,19 +73,27 @@ void RecordRemoteLight(vec3 pos) {
     }
 }
 #elif defined CSH
+uvec3 RemoteEmissionPosition(uint entry, int slot, bool overflow) {
+    uvec3 coarse = uvec3(RemoteLightGridPosition(entry)) * 16u;
+    // Which slots get replaced depends on draw order, so ignore all offsets on overflow.
+    if (overflow) return coarse;
+    uint sub = imageLoad(remoteLightImg, ivec2(slot, 3)).r;
+    return coarse + uvec3(sub & 31u, (sub >> 10u) & 31u, (sub >> 5u) & 31u) - 8u;
+}
+
 // One invocation after the shadow draw owns the dense list. Choose the
 // nearest unclaimed vertex, breaking distance ties by packed key. Its
 // position fixes both group membership and rank for the whole iteration.
 void ResolveRemoteLights() {
     int count = int(imageLoad(remoteLightImg, candidateCountCoord).r);
-    // Overflow replacements update only the full hash table, which is
-    // already dense. Below capacity, use the compact append list.
-    int row = count == candidateCapacity ? 1 : 2;
+    bool overflow = imageLoad(remoteLightImg, overflowCoord).r != 0u;
+    // Overflow replacements update only the hash table, which is now dense.
+    int keyRow = overflow ? 1 : 4;
     for (int slot = 0; slot < remoteLightCapacity && count > 0; ++slot) {
         uint anchor = 0u;
         float nearestSq = 1e9;
         for (int i = 0; i < count; ++i) {
-            uint entry = imageLoad(remoteLightImg, ivec2(i, row)).r;
+            uint entry = imageLoad(remoteLightImg, ivec2(i, keyRow)).r;
             float d2 = RemoteDistanceSq(entry);
             if (d2 < nearestSq || (d2 == nearestSq && entry < anchor)) {
                 nearestSq = d2;
@@ -93,20 +108,29 @@ void ResolveRemoteLights() {
                     kind == EMITTER_VERDANT_FROGLIGHT || kind == EMITTER_PEARLESCENT_FROGLIGHT;
         vec3 center = RemoteLightGridPosition(anchor);
         vec3 span = vec3(cube ? 3.0 : 2.0);
-        uint emission = anchor;
+        uvec3 fine = uvec3(0u);
         int remaining = 0;
         for (int i = 0; i < count; ++i) {
-            uint entry = imageLoad(remoteLightImg, ivec2(i, row)).r;
+            uint entry = imageLoad(remoteLightImg, ivec2(i, keyRow)).r;
+            uint index = imageLoad(remoteLightImg, ivec2(i, 2)).r;
             vec3 delta = abs(RemoteLightGridPosition(entry) - center);
             if ((entry >> 27u) == kind && all(lessThanEqual(delta, span))) {
-                // Y, then Z, then X. The emission point never moves the anchor.
-                emission = max(emission, entry);
+                uvec3 point = RemoteEmissionPosition(entry, int(index), overflow);
+                if (point.y > fine.y || (point.y == fine.y &&
+                    (point.z > fine.z || (point.z == fine.z && point.x > fine.x)))) {
+                    fine = point;
+                }
             } else {
-                if (remaining != i) imageStore(remoteLightImg, ivec2(remaining, row), uvec4(entry));
+                if (remaining != i) {
+                    imageStore(remoteLightImg, ivec2(remaining, keyRow), uvec4(entry));
+                    imageStore(remoteLightImg, ivec2(remaining, 2), uvec4(index));
+                }
                 ++remaining;
             }
         }
-        imageStore(remoteLightImg, ivec2(slot, 0), uvec4(emission));
+        imageStore(remoteLightImg, ivec2(slot, 0), uvec4((kind << 27u) | fine.z));
+        imageStore(remoteLightImg, ivec2(slot + remoteLightCapacity + 1, 0),
+                   uvec4(fine.x | (fine.y << 16u)));
         memoryBarrierImage();
         count = remaining;
     }
@@ -117,18 +141,19 @@ vec3 remoteLightColor = vec3(0.0);
 
 float RemoteHandlight(vec3 pos) {
     float intensity = 0.0;
-    vec3 gridPos = pos * 4.0 + 256.0;
+    vec3 gridPos = pos * 64.0 + 4096.0;
     for (int i = 0; i < remoteLightCapacity; ++i) {
         uint entry = texelFetch(remoteLightTex, ivec2(i, 0), 0).r;
         if (entry == 0u) break;
-        vec3 q = RemoteLightGridPosition(entry);
+        uint xy = texelFetch(remoteLightTex, ivec2(i + remoteLightCapacity + 1, 0), 0).r;
+        vec3 q = vec3(xy & 65535u, xy >> 16u, entry & 65535u);
         vec3 delta = gridPos - q;
         float distanceSquared = dot(delta, delta);
-        // Even level 15 fades completely at 7.5 blocks (30 grid steps).
-        if (distanceSquared >= 30.0 * 30.0) continue;
+        // Even level 15 fades completely at 7.5 blocks (480 grid steps).
+        if (distanceSquared >= 480.0 * 480.0) continue;
 
         EmitterData emitter = GetEmitterData(entry >> 27u);
-        float d = 0.25 * sqrt(distanceSquared);
+        float d = sqrt(distanceSquared) / 64.0;
         float light = float(emitter.level) - 2.0 * d;
         intensity = max(intensity, light);
         // Smoothstep also zeros the tint outside this emitter's radius.
