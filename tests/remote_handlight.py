@@ -11,6 +11,7 @@ import moderngl
 if len(sys.argv) == 1:
     for limit in (8, 32):
         subprocess.run([sys.executable, __file__, str(limit)], check=True)
+    subprocess.run([sys.executable, __file__, "8", "capture"], check=True)
     sys.exit()
 
 capacity = int(sys.argv[1])
@@ -31,6 +32,12 @@ header = f"""#version 430
 #define MULTICOLORED_BLOCKLIGHT
 #define DYNAMIC_HANDLIGHT 2
 """
+capture = "capture" in sys.argv
+if capture:
+    header = header.replace("#define SHADOW\n", "").replace(
+        "#define MULTICOLORED_BLOCKLIGHT", "#define ENTITY_LIGHT_CAPTURE"
+    )
+    print("Testing entity-only capture without terrain shadows or voxels")
 compute = header + "layout(local_size_x=1) in;\n"
 ctx = moderngl.create_standalone_context(require=430)
 writer = ctx.compute_shader(
@@ -57,6 +64,11 @@ reader = ctx.compute_shader(
 uniform int heldBlockLightValue, heldBlockLightValue2;
 vec3 relativeEyePosition = vec3(0);
 vec3 lightColorsRGB[64];
+#ifdef ENTITY_LIGHT_CAPTURE
+uniform int heldItemId, heldItemId2;
+vec3 blocklightCol = vec3(1);
+#define BLOCKLIGHT_I 0.85
+#endif
 layout(std430, binding=0) buffer Result { vec2 result; };
 """
     + source
@@ -122,6 +134,44 @@ def render(vertices, item=15039):
     entries = read_entries()
     return entries, unpack("2f", result.read())
 
+
+if capture:
+    # Exercise the real palette and the final tint applied to the lightmap.
+    palette = (root.parent / "color/blocklightColor.glsl").read_text()
+    tint_reader = ctx.compute_shader(compute + """
+#define FSH
+#define BLOCKLIGHT_R 255.0
+#define BLOCKLIGHT_G 210.0
+#define BLOCKLIGHT_B 180.0
+#define BLOCKLIGHT_I 0.85
+uniform int heldBlockLightValue, heldBlockLightValue2, heldItemId, heldItemId2;
+vec3 relativeEyePosition = vec3(0);
+layout(std430, binding=1) buffer Sample { vec4 sampleColor; };
+""" + palette + source + """
+void main() {
+    float brightness = ApplyDynamicHandlight(vec2(0), vec3(2,-1,0)).x;
+    sampleColor = vec4(blocklightCol, brightness);
+}
+""")
+    sample = ctx.buffer(reserve=16)
+    sample.bind_to_storage_buffer(1)
+
+    def read_tint(remote=0, local=0):
+        render([(2, 0, 0)], remote)
+        tint_reader["heldItemId"].value = local
+        tint_reader["heldBlockLightValue"].value = 14 if local else 0
+        tint_reader.run()
+        ctx.memory_barrier()
+        return unpack("4f", sample.read())
+
+    for origin in ("remote", "local"):
+        warm = read_tint(**{origin: 15039})
+        cool = read_tint(**{origin: 15044})
+        print(origin, warm, cool)
+        assert warm[0] > warm[2] and cool[2] > cool[0]
+        assert min(warm[3], cool[3]) > 0
+        assert read_tint()[3] == 0
+    print("PASS: entity-only local and remote torch colors, empty frame")
 
 for z in (-63.5, -7.5, -4, 0, 4, 7.5, 63.5):
     assert len(render([(2, 0, z)])[0]) == 1

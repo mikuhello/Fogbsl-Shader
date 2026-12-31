@@ -35,9 +35,9 @@ void main(){
 }
 """
 )
-sheet = Image.new("RGB", (1280, 768))
+sheet = Image.new("RGB", (1920, 768))
 reference_opacity = {}
-for x, steps in enumerate([0, 6]):
+for x, steps in enumerate([0, 6, 4]):
     frag = f"#version 410\n#define SKY_CLOUD_STEPS {steps}\n" + defines + "\n" + body
     program = ctx.program(vertex_shader=vertex, fragment_shader=frag)
     program["noisetex"].value = 5

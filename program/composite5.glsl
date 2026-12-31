@@ -4,7 +4,9 @@ https://capttatsu.com
 */ 
 
 //Settings//
+#ifndef TONEMAP_TO_SCREEN
 #include "/lib/settings.glsl"
+#endif
 
 //Fragment Shader///////////////////////////////////////////////////////////////////////////////////
 #ifdef FSH
@@ -411,6 +413,12 @@ void main() {
 	coloredLight *= 0.99;
 	#endif
 	
+	#ifdef TONEMAP_TO_SCREEN
+	gl_FragColor = vec4(color, 1.0);
+	#elif !defined TAA && !defined LENS_FLARE && !defined AUTO_EXPOSURE && !defined DOF && !defined MCBL_SS
+	/* DRAWBUFFERS:1 */
+	gl_FragData[0] = vec4(color, 1.0);
+	#else
 	/* DRAWBUFFERS:12 */
 	gl_FragData[0] = vec4(color, 1.0);
 	gl_FragData[1] = vec4(temporalData, temporalColor);
@@ -418,6 +426,7 @@ void main() {
 	#ifdef MCBL_SS
 		/*DRAWBUFFERS:129*/
 		gl_FragData[2] = vec4(coloredLight, 1.0);
+	#endif
 	#endif
 }
 

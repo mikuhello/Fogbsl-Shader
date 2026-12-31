@@ -8,11 +8,24 @@ https://capttatsu.com
 
 //Compute Shader////////////////////////////////////////////////////////////////////////////////////
 #ifdef CSH
+#ifndef MULTICOLORED_BLOCKLIGHT
+// No voxel dispatch. At most one invocation resolves the player light list.
+layout(local_size_x = 1) in;
+const ivec3 workGroups = ivec3(1, 1, 1);
+#ifdef ENTITY_LIGHT_CAPTURE
+#include "/lib/lighting/dynamicHandlight.glsl"
+void main() { ResolveRemoteLights(); }
+#else
+void main() {}
+#endif
+#else
 
 layout (local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
 #ifdef MCBL_HALF_HEIGHT
-#if MCBL_DISTANCE == 128
+#if MCBL_DISTANCE == 64
+const ivec3 workGroups = ivec3(8, 4, 8);
+#elif MCBL_DISTANCE == 128
 const ivec3 workGroups = ivec3(16, 8, 16);
 #elif MCBL_DISTANCE == 192
 const ivec3 workGroups = ivec3(24, 12, 24);
@@ -24,7 +37,9 @@ const ivec3 workGroups = ivec3(48, 24, 48);
 const ivec3 workGroups = ivec3(64, 32, 64);
 #endif
 #else
-#if MCBL_DISTANCE == 128
+#if MCBL_DISTANCE == 64
+const ivec3 workGroups = ivec3(8, 8, 8);
+#elif MCBL_DISTANCE == 128
 const ivec3 workGroups = ivec3(16, 16, 16);
 #elif MCBL_DISTANCE == 192
 const ivec3 workGroups = ivec3(24, 24, 24);
@@ -132,4 +147,5 @@ void main() {
 	}
 }
 
+#endif
 #endif

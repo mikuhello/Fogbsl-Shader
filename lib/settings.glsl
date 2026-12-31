@@ -30,7 +30,7 @@ Please don't edit anything from Undefine section and onwards.
 //Lighting//
   #define SHADOW
   const int shadowMapResolution = 2048; //[512 1024 1536 2048 3072 4096 8192]
-  const float shadowDistance = 256.0; //[128.0 192.0 256.0 384.0 512.0 768.0 1024.0]
+  const float shadowDistance = 256.0; //[64.0 128.0 192.0 256.0 384.0 512.0 768.0 1024.0]
   const float shadowMapBias = 1.0 - 25.6 / shadowDistance;
   #define SHADOW_FILTER
   #define SHADOW_TAPS 9 //[5 9]
@@ -60,7 +60,7 @@ Please don't edit anything from Undefine section and onwards.
 
   #define MCBL_FOG
   #define MCBL_FOG_STRENGTH 1.00 //[0.25 0.50 0.75 1.00 1.25 1.50 1.75 2.00 2.25 2.50 2.75 3.00 3.25 3.50 3.75 4.00]
-  #define MCBL_DISTANCE 384 //[128 192 256 384 512]
+  #define MCBL_DISTANCE 384 //[64 128 192 256 384 512]
 //#define MCBL_HALF_HEIGHT
 //#define MCBL_RANDOM
 //#define MCBL_SS
@@ -475,6 +475,14 @@ Please don't edit anything from Undefine section and onwards.
 //#define WORLD_CURVATURE
   #define WORLD_CURVATURE_SIZE 256 //[-256 -512 -1024 -2048 -4096 -8192 -16384 16384 8192 4096 2048 1024 512 256 128 64 32 16]
 //#define WHITE_WORLD
+
+// Keep these conditions in sync with shaders.properties before dimension overrides.
+#if defined SHADOW_ENTITY && !defined SHADOW && !defined MULTICOLORED_BLOCKLIGHT && !defined MCBL_SS && DYNAMIC_HANDLIGHT == 2
+  #define ENTITY_LIGHT_CAPTURE
+#endif
+#if !defined FXAA && !defined TAA && !defined DOF && !defined LENS_FLARE && !defined AUTO_EXPOSURE && !defined MCBL_SS && !defined RETRO_FILTER && SHARPEN == 0 && CHROMATIC_ABERRATION == 0
+  #define DIRECT_TONEMAP
+#endif
 
 //Undefine//
   #ifdef NETHER

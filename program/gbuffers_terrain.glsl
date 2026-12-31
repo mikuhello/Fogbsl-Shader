@@ -79,7 +79,7 @@ uniform float wetness;
 uniform int heldBlockLightValue, heldBlockLightValue2;
 #endif
 
-#if defined MULTICOLORED_BLOCKLIGHT || defined MCBL_SS
+#if defined MULTICOLORED_BLOCKLIGHT || defined MCBL_SS || defined ENTITY_LIGHT_CAPTURE
 uniform int heldItemId, heldItemId2;
 #endif
 

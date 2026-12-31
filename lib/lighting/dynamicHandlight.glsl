@@ -1,9 +1,10 @@
-#if defined SHADOW && defined SHADOW_ENTITY && defined MULTICOLORED_BLOCKLIGHT && DYNAMIC_HANDLIGHT == 2
+#if defined ENTITY_LIGHT_CAPTURE || (defined SHADOW && defined SHADOW_ENTITY && defined MULTICOLORED_BLOCKLIGHT && DYNAMIC_HANDLIGHT == 2)
 #define ACTIVE_PLAYER_LIGHTS
 #include "/lib/lighting/heldEmitters.glsl"
 const int remoteLightCapacity = REMOTE_LIGHT_LIMIT;
 // Row 0 uses columns 0..65 for up to 32 lights. Columns 80..111 hold
 // conservative 4-block Z slab masks, cleared with the candidate table.
+const ivec2 candidateCountCoord = ivec2(remoteLightCapacity, 0);
 const int remoteMaskBase = 80;
 const int remoteXYBase = remoteLightCapacity + 1;
 const int remoteSlabCount = 32;
@@ -21,7 +22,6 @@ vec3 RemoteLightGridPosition(uint entry) {
 // Row 0: Z/kind, count, XY, overflow. Rows 1/3: hashed keys and offsets.
 // Rows 2/4: parallel dense lists of slot indices and keys, cleared by Iris.
 layout(r32ui) coherent uniform uimage2D remoteLightImg;
-const ivec2 candidateCountCoord = ivec2(remoteLightCapacity, 0);
 const int candidateCapacity = 1024;
 
 const ivec2 overflowCoord = ivec2(remoteLightCapacity * 2 + 1, 0);
@@ -208,6 +208,23 @@ vec2 ApplyDynamicHandlight(vec2 lightmap, vec3 worldPos) {
     }
     #endif
 
+    #ifdef ENTITY_LIGHT_CAPTURE
+    // Blend tint by the contribution of the held lights, not by the ambient light.
+    vec3 tint = remoteLightColor;
+    if (heldLightValue > 0.0) {
+        float d = length(worldPos + relativeEyePosition + vec3(0.0, 0.5, 0.0));
+        if (2.0 * d < heldLightValue) {
+            uint kind = HeldEmitter(heldBlockLightValue >= heldBlockLightValue2 ? heldItemId : heldItemId2);
+            if (kind != 0u) tint += lightColorsRGB[EmitterColorIndex(kind)] * (0.5 * pow(0.3, d));
+        }
+    }
+    float energy = dot(tint, tint);
+    if (energy > 1e-10) {
+        vec3 hue = tint * tint / energy;
+        blocklightCol = mix(blocklightCol, hue * (2.0 * BLOCKLIGHT_I * BLOCKLIGHT_I),
+                            smoothstep(0.0, 0.04, sqrt(energy)));
+    }
+    #endif
     if (heldLightValue == 0.0) return lightmap;
     
     vec3 heldLightPos = worldPos + relativeEyePosition + vec3(0.0, 0.5, 0.0);
