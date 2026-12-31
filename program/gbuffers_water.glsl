@@ -74,7 +74,7 @@ uniform float wetness;
 uniform int heldBlockLightValue, heldBlockLightValue2;
 #endif
 
-#if defined MULTICOLORED_BLOCKLIGHT || defined MCBL_SS
+#if defined MULTICOLORED_BLOCKLIGHT || defined MCBL_SS || defined ENTITY_LIGHT_CAPTURE
 uniform int heldItemId, heldItemId2;
 #endif
 
@@ -232,6 +232,9 @@ void NetherPortalParallax(inout vec4 albedo, float dither) {
 #include "/lib/lighting/forwardLighting.glsl"
 #include "/lib/reflections/raytrace.glsl"
 #include "/lib/reflections/simpleReflections.glsl"
+#ifdef LIGHTWEIGHT_WATER_SSR
+#include "/lib/reflections/waterSSR.glsl"
+#endif
 #include "/lib/surface/ggx.glsl"
 #include "/lib/surface/hardcodedEmission.glsl"
 
@@ -532,7 +535,10 @@ void main() {
 			fresnel*= max(1.0 - isEyeInWater * 0.5 * water, 0.5);
 			// fresnel = 1.0;
 			
-			#if REFLECTION == 2
+			#ifdef LIGHTWEIGHT_WATER_SSR
+			if (water > 0.5) reflection = TraceWaterReflection(viewPos, newNormal, fresnel, reflectionMask);
+			reflection.rgb = pow(reflection.rgb * 2.0, vec3(8.0));
+			#elif REFLECTION == 2
 			reflection = SimpleReflection(viewPos, newNormal, dither, reflectionMask);
 			reflection.rgb = pow(reflection.rgb * 2.0, vec3(8.0));
 			#endif

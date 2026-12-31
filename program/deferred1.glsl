@@ -613,6 +613,12 @@ void main() {
 	reflectionMask = max(reflectionMask, float(dhZ < 1.0));
 	#endif
     
+    // Skip cloud distance when no later pass needs it.
+    #if CLOUDS != 2 && !defined OUTLINE_OUTER && !defined REFLECTION_PREVIOUS && REFRACTION == 0 && !defined VOXY && !defined DISTANT_HORIZONS
+    /*DRAWBUFFERS:05*/
+    gl_FragData[0] = color;
+    gl_FragData[1] = vec4(reflectionColor, reflectionMask);
+    #else
     /*DRAWBUFFERS:04 */
     gl_FragData[0] = color;
 	gl_FragData[1] = vec4(cloudViewLength, 0.0, 0.0, 1.0);
@@ -628,6 +634,7 @@ void main() {
 	gl_FragData[2] = vec4(reflectionColor, reflectionMask);
 	gl_FragData[3] = vec4(0.0, 0.0, 0.0, 1.0);
 	#endif
+    #endif
 }
 
 #endif

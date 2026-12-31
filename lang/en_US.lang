@@ -92,8 +92,8 @@ screen.EXTRAS=Extras
 
 #Settings
 option.ABOUT=By Capt Tatsu & ra1nyxin
-option.ABOUT.comment=FOGBSL 1.3.0
-value.ABOUT.0=1.3.0
+option.ABOUT.comment=FOGBSL 1.4.0
+value.ABOUT.0=1.4.0
 
 #Lighting
 option.SHADOW=Realtime Shadows
@@ -111,6 +111,7 @@ value.shadowMapResolution.8192=Ultra High (8K)
 
 option.shadowDistance=Shadow Distance
 option.shadowDistance.comment=Adjusts shadow distance.
+value.shadowDistance.64=4 chunks
 value.shadowDistance.128=8 chunks
 value.shadowDistance.192=12 chunks
 value.shadowDistance.256=16 chunks
@@ -208,6 +209,7 @@ option.MCBL_FOG_STRENGTH.comment=Adjusts blocklight fog strength.
 
 option.MCBL_DISTANCE=Distance
 option.MCBL_DISTANCE.comment=Adjusts multi-colored blocklight distance. §e[*]§rVertical (Y) size is capped to 256 blocks.
+value.MCBL_DISTANCE.64=2 chunks
 value.MCBL_DISTANCE.128=4 chunks
 value.MCBL_DISTANCE.192=6 chunks
 value.MCBL_DISTANCE.256=8 chunks

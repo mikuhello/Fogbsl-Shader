@@ -6,18 +6,7 @@ https://capttatsu.com
 //Settings//
 #include "/lib/settings.glsl"
 
-//Fragment Shader///////////////////////////////////////////////////////////////////////////////////
 #ifdef FSH
-
-//Varyings//
-varying vec2 texCoord;
-
-//Uniforms//
-uniform sampler2D colortex1;
-
-uniform float viewWidth, viewHeight;
-uniform float aspectRatio, frameTimeCounter;
-
 //Optifine Constants//
 /*
 const int colortex0Format = R11F_G11F_B10F; //main scene
@@ -42,6 +31,24 @@ const int noiseTextureResolution = 512;
 
 const float drynessHalflife = 5.0;
 const float wetnessHalflife = 30.0;
+
+#endif
+
+#ifdef DIRECT_TONEMAP
+#define TONEMAP_TO_SCREEN
+#include "/program/composite5.glsl"
+#else
+//Fragment Shader///////////////////////////////////////////////////////////////////////////////////
+#ifdef FSH
+
+//Varyings//
+varying vec2 texCoord;
+
+//Uniforms//
+uniform sampler2D colortex1;
+
+uniform float viewWidth, viewHeight;
+uniform float aspectRatio, frameTimeCounter;
 
 //Common Functions//
 // #ifdef TAA
@@ -134,4 +141,5 @@ void main() {
 	gl_Position = ftransform();
 }
 
+#endif
 #endif

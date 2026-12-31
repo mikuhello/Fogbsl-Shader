@@ -228,6 +228,14 @@ float time = frameTimeCounter * ANIMATION_SPEED;
 
 //Program//
 void main() {
+	#ifdef ENTITY_LIGHT_CAPTURE
+	// Only vertex image writes are needed. Clip every primitive before rasterization.
+	if (entityId == 10105) {
+		RecordRemoteLight((shadowModelViewInverse * (gl_ModelViewMatrix * gl_Vertex)).xyz);
+	}
+	gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+	return;
+	#endif
 	texCoord = gl_MultiTexCoord0.xy;
 	
 	int blockID = int(mc_Entity.x / 100);

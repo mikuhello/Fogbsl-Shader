@@ -1,15 +1,13 @@
 """Build Iris packs without changing the checkout."""
 
 import argparse
-import io
 import json
 import re
-import subprocess
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 DIRS = ("lang", "lib", "program", "tex", "world-1", "world0", "world1")
 FILES = (
     "block.properties",
@@ -75,88 +73,103 @@ def variant(base, changes, tier, version, test_shaft_cull=False):
     settings, props = configure(
         read(SETTINGS), read("shaders.properties"), changes, tier
     )
+    if tier in ("Medium", "Low"):
+        level = 1 if tier == "Medium" else 2
+        settings += f"\n#if REFLECTION == {level}\n#define LIGHTWEIGHT_WATER_SSR\n#undef REFLECTION_PREVIOUS\n#endif\n"
     if test_shaft_cull:
         settings = "#define TEST_SHAFT_CULL\n" + settings
     data[SETTINGS] = settings.encode()
     data["shaders.properties"] = props.encode()
-    for code, label, comment in [
-        ("zh_CN", "低配", "降低阴影距离和分辨率，使用天空盒云和简化反射。"),
-        ("en_US", "Low", "Shorter shadows, skybox clouds and simplified reflections."),
-    ]:
+    labels = {
+        "High": ("高", "体积云、彩色阴影和完整反射。", "Volumetric clouds, colored shadows and full reflections."),
+        "Medium": ("中", "天空盒云、柔和阴影和近景水面倒影。", "Skybox clouds, filtered shadows and near-field water reflections."),
+        "Low": ("低", "原生分辨率、多人手灯、水面倒影与轻量泛光。", "Native resolution, player lights, water reflections and light bloom."),
+    }
+    title, zh_comment, en_comment = labels[tier]
+    for code, label, comment in [("zh_CN", title, zh_comment), ("en_US", tier, en_comment)]:
         key = f"lang/{code}.lang"
         lang = re.sub(
             r"(?m)^(option\.ABOUT\.comment=FOGBSL |value\.ABOUT\.0=)[^\n]+$",
             lambda match: match[1] + version,
             read(key),
         )
-        if tier == "Low":
-            lang = re.sub(
-                r"^profile.DEFAULT=.*", "profile.LOW=" + label, lang, flags=re.MULTILINE
-            )
-            lang = re.sub(
-                r"^profile.comment=.*",
-                "profile.comment=" + comment,
-                lang,
-                flags=re.MULTILINE,
-            )
+        lang = re.sub(
+            r"^profile.DEFAULT=.*", f"profile.{tier.upper()}=" + label, lang, flags=re.MULTILINE
+        )
+        lang = re.sub(
+            r"^profile.comment=.*",
+            "profile.comment=" + comment,
+            lang,
+            flags=re.MULTILINE,
+        )
+        if tier == "Medium":
+            note = "仅完整反射档可用。" if code == "zh_CN" else "Full reflections only. "
+            lang = lang.replace("option.REFLECTION_PREVIOUS.comment=", "option.REFLECTION_PREVIOUS.comment=" + note)
+            water = "天空与近景水面倒影" if code == "zh_CN" else "Sky and nearby water reflections"
+            lang = re.sub(r"(?m)^value\.REFLECTION\.1=.*$", "value.REFLECTION.1=" + water, lang)
         data[key] = lang.encode()
     return data
 
 
-def pack(path, data):
+def pack(path, data, *, compute_only=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(path, "w", ZIP_DEFLATED) as archive:
         for key in sorted(data):
             archive.writestr(key if key == "LICENSE" else "shaders/" + key, data[key])
     with ZipFile(path) as archive:
         required = ["LICENSE", "shaders/shaders.properties", "shaders/" + SETTINGS]
-        required.extend(f"shaders/world{i}/composite.fsh" for i in (-1, 0, 1))
+        for i in (-1,0,1):
+            required.append(f"shaders/world{i}/final.fsh")
+            required.append(f"shaders/world{i}/composite." + ("csh" if compute_only else "fsh"))
         if archive.testzip() or not set(required).issubset(archive.namelist()):
             raise ValueError(f"Invalid shader archive {path}")
     print(path)
 
 
+def load_tier_settings():
+    medium = json.loads((ROOT / "config/medium.json").read_text(encoding="utf8"))
+    return medium, medium | json.loads((ROOT / "config/low.json").read_text(encoding="utf8"))
+
+
 def build(out, version=VERSION, benchmark=False):
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Expected X.Y.Z")
+    if __package__:
+        from .low import install
+    else:
+        from low import install
     base = sources()
-    low = json.loads((ROOT / "config/low.json").read_text(encoding="utf8"))
-    standard_data = variant(base, {}, "Default", version)
-    low_data = variant(base, low, "Low", version)
+    medium, low = load_tier_settings()
+    medium_data = variant(base, medium, "Medium", version)
     if not benchmark:
-        for suffix, data in [("", standard_data), ("-LOW", low_data)]:
-            pack(out / f"FOGBSL-{version}{suffix}.zip", data)
+        packs = {
+            "HIGH": variant(base, {}, "High", version),
+            "MEDIUM": medium_data,
+            "LOW": install(variant(base, low, "Low", version)),
+        }
+        for tier, data in packs.items():
+            pack(out / f"FOGBSL-{version}-{tier}.zip", data, compute_only=tier=="LOW")
         return
+
+    # Isolated fixtures for shaft_benchmark.py and resolve_benchmark.py.
     out = out / "benchmark"
-    raw = subprocess.check_output(
-        ["git", "archive", "--format=zip", "7dcce28", *DIRS, *FILES], cwd=ROOT
-    )
-    with ZipFile(io.BytesIO(raw)) as original:
-        pack(
-            out / "Original.zip",
-            {
-                f.filename: original.read(f)
-                for f in original.infolist()
-                if not f.is_dir()
-            },
-        )
-    pack(out / "Standard.zip", standard_data)
-    pack(out / "Low-Round3.zip", low_data)
-    round_two = low | {
+    compact = medium | {"SHAFT_SAMPLES": 2, "MCBL_DISTANCE": 64, "SHADOW_FILTER": False}
+    pack(out / "Low-Compact.zip", variant(base, compact, "Medium", version))
+    pack(out / "Low-Round3.zip", medium_data)
+    round_two = medium | {
         "FXAA": True,
         "SHARPEN": -1,
         "SKY_CLOUD_STEPS": 0,
         "BLOOM_KERNEL": 6,
         "BLOOM_RADIUS": 3,
     }
-    pack(out / "Low-Round2.zip", variant(base, round_two, "Low", version))
     pack(
         out / "Low-Half4.zip",
-        variant(base, round_two | {"SHAFT_SAMPLES": 4}, "Low", version),
+        variant(base, round_two | {"SHAFT_SAMPLES": 4}, "Medium", version),
     )
     pack(
         out / "Low-Full3.zip",
-        variant(base, round_two | {"HALF_RES_SHAFTS": False}, "Low", version),
+        variant(base, round_two | {"HALF_RES_SHAFTS": False}, "Medium", version),
     )
     round_one = round_two | {
         "HALF_RES_SHAFTS": False,
@@ -174,7 +187,7 @@ def build(out, version=VERSION, benchmark=False):
         pack(
             out / f"Low-{name}.zip",
             variant(
-                base, round_one | options, "Low", version, test_shaft_cull=name == "C"
+                base, round_one | options, "Medium", version, test_shaft_cull=name == "C"
             ),
         )
 

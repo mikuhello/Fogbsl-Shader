@@ -17,11 +17,12 @@ sys.path.insert(0, str(out.parent))
 from scripts.build import VERSION
 
 parser.add_argument("--version", default=VERSION)
-version = parser.parse_args().version
+args = parser.parse_args()
+version = args.version
 print(ctx.info["GL_VERSION"], version, flush=True)
-for tier in ("Default", "Low"):
-    suffix = "-LOW" if tier == "Low" else ""
-    with ZipFile(out / f"FOGBSL-{version}{suffix}.zip") as archive:
+packs = {tier: out / f"FOGBSL-{version}-{tier.upper()}.zip" for tier in ("High", "Medium", "Low")}
+for tier, path in packs.items():
+    with ZipFile(path) as archive:
 
         def expand(path):
             text = (
@@ -41,8 +42,11 @@ for tier in ("Default", "Low"):
                 posixpath.splitext(posixpath.basename(path))[0]
                 for path in archive.namelist()
                 if path.startswith(f"shaders/{world}/")
-                and path.endswith((".fsh", ".csh"))
+                and (path.endswith(".fsh") or path.endswith(("/begin.csh", "/shadowcomp.csh")))
             )
+            if tier == "Low":
+                assert f"shaders/{world}/composite.csh" in archive.namelist()
+                stages.append("composite")
             required = {
                 "composite",
                 "composite1",
@@ -73,9 +77,12 @@ for tier in ("Default", "Low"):
                         source = source.replace(
                             "#define VSH", "#define VSH\nin int dhMaterialId;", 1
                         )
+                    # A blanket upgrade to 430 hid missing image/bit operations in test.4.
+                    declared = int(re.search(r"#version (\d+)", source)[1])
+                    level = max(330, declared) if tier == "Low" else 430
                     return re.sub(
                         r"#version \d+.*",
-                        """#version 430 compatibility
+                        f"""#version {level} compatibility
 // Stage values only need to be distinct for this compile-only check.
 #define DH_BLOCK_LEAVES 1
 #define DH_BLOCK_ILLUMINATED 2
@@ -94,13 +101,61 @@ for tier in ("Default", "Low"):
                     )
 
                 try:
-                    if stage == "shadowcomp":
-                        ctx.compute_shader(shader("csh")).release()
+                    if tier == "Low" and stage == "composite":
+                        compute = ctx.compute_shader(shader("csh"))
+                        assert "lowHistory" in compute and "remoteLightImg" in compute
+                        compute.release()
+                        continue
+                    if stage in ("shadowcomp", "begin"):
+                        program = ctx.compute_shader(shader("csh"))
                     else:
-                        ctx.program(
+                        program = ctx.program(
                             vertex_shader=shader("vsh"), fragment_shader=shader("fsh")
-                        ).release()
-                    if tier == "Low" and stage in ("composite", "composite1"):
+                        )
+                    if stage == "gbuffers_water":
+                        assert "gaux2" in program
+                        frag = shader("fsh")
+                        guard = "ifdef" if tier == "High" else "ifndef"
+                        frag += f"\n#{guard} LIGHTWEIGHT_WATER_SSR\n#error Wrong water path\n#endif\n"
+                        ctx.program(vertex_shader=shader("vsh"), fragment_shader=frag).release()
+                        if tier == "Medium":
+                            for mode in (0, 1, 2):
+                                def variant(ext):
+                                    src = shader(ext).replace("#define REFLECTION 1", f"#define REFLECTION {mode}")
+                                    return src.replace("//#define REFLECTION_PREVIOUS", "#define REFLECTION_PREVIOUS")
+                                guard = "ifdef" if mode == 1 else "ifndef"
+                                frag = variant("fsh") + f"\n#{guard} REFLECTION_PREVIOUS\n#error Wrong frame\n#endif\n"
+                                alt = ctx.program(vertex_shader=variant("vsh"), fragment_shader=frag)
+                                assert ("gaux2" in alt) == (mode != 0)
+                                alt.release()
+                    if tier == "Low":
+                        if stage in ("shadow", "shadowcomp"):
+                            assert "remoteLightImg" not in program and "voxelimg" not in program
+                            assert "lightimg0" not in program and "lightimg1" not in program
+                        if stage in ("gbuffers_terrain","gbuffers_entities","gbuffers_water","gbuffers_block"):
+                            assert "remoteLightTex" in program and "lighttex0" not in program
+                            assert "heldBlockLightValue" in program and "shadowtex0" not in program
+                        if stage == "gbuffers_entities":
+                            assert "remoteLightImg" in program
+                        if stage == "composite1":
+                            assert "remoteLightTex" not in program
+                        if stage == "final":
+                            assert "darknessLightFactor" not in program
+                            assert "colortex10" not in program
+                            assert "colortex0" in program and "noisetex" in program
+                            assert "colortex1" in program
+                        if stage in ("composite4","final"):
+                            for radius in (0,1,2,3):
+                                frag = shader("fsh").replace("#define BLOOM_RADIUS 1",f"#define BLOOM_RADIUS {radius or 1}")
+                                if not radius:
+                                    frag=frag.replace("#define LOW_BLOOM","// bloom off")
+                                alt=ctx.program(vertex_shader=shader("vsh"),fragment_shader=frag)
+                                if stage=="final":
+                                    assert ("colortex1" in alt)==bool(radius)
+                                    assert ("darknessLightFactor" in alt)==(radius==0)
+                                alt.release()
+                    program.release()
+                    if tier == "Medium" and stage in ("composite", "composite1"):
                         # Optional refraction must disable packed rays in both passes.
                         frag = shader("fsh")
                         for mode in (1, 2):

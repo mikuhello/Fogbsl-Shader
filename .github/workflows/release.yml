@@ -29,13 +29,13 @@ jobs:
           sudo apt-get install -y xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri
           python -m pip install moderngl==5.13.0
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/remote_handlight.py
-      - name: Build both editions
+      - name: Build three editions
         id: pack
         run: |
           python scripts/build.py
           version=$(python -c 'from scripts.build import VERSION; print(VERSION)')
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Compile shaders from both final archives
+      - name: Compile shaders from all final archives
         run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/compile_stages.py
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push'
@@ -73,11 +73,11 @@ jobs:
             | .tag_name | select(startswith("shaderpacks-"))
           ')
           tag="shaderpacks-$(cat /proc/sys/kernel/random/uuid)"
-          # Upload both packs before removing the previous public prerelease.
+          # Upload all packs before removing the previous public prerelease.
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --draft --prerelease --title "FOGBSL $VERSION" \
             --notes "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
-            "dist/FOGBSL-$VERSION.zip" "dist/FOGBSL-$VERSION-LOW.zip"
+            "dist/FOGBSL-$VERSION-HIGH.zip" "dist/FOGBSL-$VERSION-MEDIUM.zip" "dist/FOGBSL-$VERSION-LOW.zip"
 
           while IFS= read -r old_tag && [[ -n "$old_tag" ]]; do
             gh release delete "$old_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag

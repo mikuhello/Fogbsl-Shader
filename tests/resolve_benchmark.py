@@ -1,11 +1,14 @@
 """Time the march and the actual composite1 resolve together, with depth edges."""
 
 import re
+import sys
 from statistics import median
 from zipfile import ZipFile
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 from shaft_scene import ctx, frame, gl, header, out, size, vertex
+
+sys.path.insert(0, str(out.parents[1]))
 
 # A hand mask, a near wall and a narrow post in front of the sky.
 depth = ctx.texture(size, 1, dtype="f4")
@@ -92,7 +95,8 @@ def make_vao(source, *, producer=False):
 
 
 def pipeline(name):
-    with ZipFile(out / f"Low-{name}.zip") as pack:
+    path = out / f"Low-{name}.zip"
+    with ZipFile(path) as pack:
 
         def read(path):
             return pack.read("shaders/" + path).decode()
@@ -143,7 +147,7 @@ out vec4 resolved;
 
 
 groups = {
-    name: pipeline(name) for name in ("Baseline", "B", "Full3", "Round3", "Half4")
+    name: pipeline(name) for name in ("Baseline", "B", "Compact", "Full3", "Round3", "Half4")
 }
 times = {k: [] for k in groups}
 images = {}
@@ -165,7 +169,7 @@ for i in range(14):
                 Image.Transpose.FLIP_TOP_BOTTOM
             )
 
-sheet = Image.new("RGB", (1600, 1434))
+sheet = Image.new("RGB", (1600, 1912))
 for i, (key, img) in enumerate(images.items()):
     x, y = i % 2 * 800, i // 2 * 478
     sheet.paste(img.resize((800, 450)), (x, y + 28))
@@ -179,28 +183,28 @@ for i, (key, img) in enumerate(images.items()):
     )
 diff = ImageChops.difference(images["Full3"], images["Round3"])
 print("Mean RGB error vs Full3", ImageStat.Stat(diff).mean)
-assert images["Round3"].getpixel((1111, 460)) == (13, 20, 28)
-# The wall and the green stripe must stay distinct from neighboring red glass.
-img = images["Round3"]
+def check_edges(img):
+    def column_peaks(x):
+        return [peak for _, peak in img.crop((x, 300, x + 1, 850)).getextrema()]
+
+    assert img.getpixel((1111, 460)) == (13, 20, 28)
+    wall = column_peaks(1241)
+    green = column_peaks(1243)
+    assert green[1] > green[0] + 20, green
+    for x in (1240, 1242, 1244):
+        red = column_peaks(x)
+        assert red[0] > red[1] + 20, red
+        assert red[0] > wall[0] + 20, (red, wall)
+    assert img.getpixel((1400, 900)) == (13, 20, 28)
+    assert img.getextrema()[0][1] > 30
 
 
-def column_peaks(x):
-    return [peak for _, peak in img.crop((x, 300, x + 1, 850)).getextrema()]
-
-
-wall = column_peaks(1241)
-green = column_peaks(1243)
-assert green[1] > green[0] + 20, green
-for x in (1240, 1242, 1244):
-    red = column_peaks(x)
-    assert red[0] > red[1] + 20, red
-    assert red[0] > wall[0] + 20, (red, wall)
-print("PASS: opaque wall behind glass, red/green transmission and thin edges")
-assert images["Round3"].getpixel((1400, 900)) == (13, 20, 28)
-assert images["Round3"].getextrema()[0][1] > 30
-sheet.paste(diff.point(lambda x: min(255, x * 12)).resize((800, 450)), (800, 984))
+for key in ("Round3", "Compact"):
+    check_edges(images[key])
+    print(key, "PASS: opaque wall behind glass, red/green transmission and thin edges")
+sheet.paste(diff.point(lambda x: min(255, x * 12)).resize((800, 450)), (0, 1462))
 ImageDraw.Draw(sheet).text(
-    (808, 961), "Absolute difference: Full3 vs Round3 (12x)", fill="white"
+    (8, 1439), "Absolute difference: Full3 vs Round3 (12x)", fill="white"
 )
 sheet.save(
     out / ("resolve-intel.png" if "Intel" in ctx.info["GL_RENDERER"] else "resolve.png")

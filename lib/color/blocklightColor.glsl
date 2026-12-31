@@ -2,7 +2,7 @@ vec3 oreVoxelLighting = vec3(0.0);
 vec3 blocklightColSqrt = vec3(BLOCKLIGHT_R, BLOCKLIGHT_G, BLOCKLIGHT_B) * BLOCKLIGHT_I / 255.0;
 vec3 blocklightCol = blocklightColSqrt * blocklightColSqrt;
 
-#if defined MULTICOLORED_BLOCKLIGHT || defined MCBL_SS
+#if defined MULTICOLORED_BLOCKLIGHT || defined MCBL_SS || defined ENTITY_LIGHT_CAPTURE
 vec3[50] lightColorsRGB = vec3[50] (
 	vec3(4.00, 1.00, 1.00),
 	vec3(4.00, 2.50, 1.00),

@@ -422,6 +422,10 @@ void main() {
 	#endif
 	
 	color.rgb += directShaft;
+	#if !defined LIGHT_SHAFT && !defined MCBL_SS && !defined REFLECTION_PREVIOUS
+	/*DRAWBUFFERS:0*/
+	gl_FragData[0] = color;
+	#else
     /*DRAWBUFFERS:01*/
 	gl_FragData[0] = color;
 	gl_FragData[1] = vec4(vl, 1.0);
@@ -439,6 +443,7 @@ void main() {
 		/*DRAWBUFFERS:015*/
 		gl_FragData[2] = vec4(reflectionColor, reflectionMask);
 		#endif
+	#endif
 	#endif
 }
 
