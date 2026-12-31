@@ -162,7 +162,11 @@ float RemoteHandlight(vec3 pos) {
     int cell = int(clamp(floor(gridPos.z / float(remoteSlabWidth)), 0.0, float(remoteSlabCount - 1)));
     uint mask = texelFetch(remoteLightTex, ivec2(remoteMaskBase + cell, 0), 0).r;
     while (mask != 0u) {
+        #if __VERSION__ >= 400
         int i = findLSB(mask);
+        #else
+        int i = int(log2(float(mask & (0u - mask))) + 0.5);
+        #endif
         mask &= mask - 1u;
         uint entry = texelFetch(remoteLightTex, ivec2(i, 0), 0).r;
         if (entry == 0u) break;
